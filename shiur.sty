@@ -430,17 +430,20 @@
 
 % #1 number, #2 subtitle, #3 title, #4 text. \shiur@bodyfont sets the text's
 % font; the heading stays in the language's main font. Without a subtitle, a
-% title that refers to a work with a declared author gives the author.
+% title that refers to a work with a declared author gives the author. The
+% heading isn't split by a page break, nor left at the foot of a page: it stays
+% with at least the text's first two lines, as a section heading does.
 \newcommand{\shiur@bodyfont}{}
 \newcommand{\shiur@role}{hebrew}
 \newcommand{\shiur@mekorlang}[4]{%
+	{\interlinepenalty\@M\clubpenalty\@M\widowpenalty\@M
 	\noindent\textbf{\shiur@number{#1.\hspace{1em}}}%
 	\mareimekomot@clearattribution\textbf{#3}%
 	\ifstrempty{#2}
 		{\mareimekomot@ifattribution
 			{\newline{\shiur@subtitlefont\textit{\mareimekomot@attribution}}}{}}
 		{\newline{\shiur@subtitlefont\textit{#2}}}%
-	\par\vspace{0.5em}\noindent
+	\par}\nobreak\vspace{0.5em}\@afterheading\noindent
 	{\shiur@bodyfont\shiur@withpunct{\shiur@role}{\shiur@parts}{#4}\par}\vspace{1em}%
 }
 

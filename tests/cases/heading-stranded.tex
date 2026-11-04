@@ -1,0 +1,18 @@
+% A source's heading isn't left at the foot of a page without its text: with
+% room only for the heading and subtitle, they move to the next page with it.
+\documentclass{article}
+\usepackage{shiur}
+\usepackage{lipsum}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\vspace*{20.75cm}
+\begin{mekor}
+\begin{mekorlang}[A subtitle]{english}{Stranded heading}
+Firstwords of the text, \lipsum[1]
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! not page 1: Stranded heading
+%! not page 1: A subtitle
+%! page 2: Stranded headingA subtitleFirstwords
