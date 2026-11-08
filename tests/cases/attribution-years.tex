@@ -1,0 +1,61 @@
+% A lone year overlaps two of the other calendar, so the other language gives
+% both; a full date, Hebrew or civil, settles it; {Hebrew}{English} is as written.
+\documentclass{article}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\declareauthor[born=5670]{am}{אלמוני}{Am}
+\declareauthor[born=1940]{ce}{פלוני}{Ce}
+\declareauthor[born=5760]{century}{צדי}{Century}
+\declareauthor[born=5662]{zero}{קוף}{Zero}
+\declareauthor[born=5611, died=1940]{span}{ריש}{Span}
+\declareauthor[born={1}{kislev}{5611}, died={23}{kislev}{5701}]{autumn}{שין}{Autumn}
+\declareauthor[born={15}{nisan}{5701}, died=1941-04-12]{spring}{תיו}{Spring}
+\declareauthor[born=1850-11-05]{civil}{גימל}{Civil}
+\declareauthor[born={תרי״א}{1850}]{written}{דלת}{Written}
+\declaresefer[author=am, year=5670]{bookam}{ספר}{Book}{~#S}
+\declaresefer[author=am, year={1}{kislev}{5611}]{bookdate}{ספר}{Bookdate}{~#S}
+\begin{document}
+A: \attribution{am} | \attribution{ce} | \attribution{century} | \attribution{zero}
+
+B: \attribution{span}
+
+C: \attribution{autumn} | \attribution{spring} | \attribution{civil} | \attribution{written}
+
+\begin{mekor}[\sefer{bookam}{1}]
+\begin{mekorlang}{english}
+D.
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[\sefer{bookdate}{1}]
+\begin{mekorlang}{english}
+E.
+\end{mekorlang}
+\end{mekor}
+
+\begin{hebrew}
+ו: \attribution{am}
+
+ז: \attribution{ce}
+
+ח: \attribution{autumn}
+
+ט: \attribution{spring}
+
+י: \attribution{civil}
+
+כ: \attribution{span}
+\end{hebrew}
+\end{document}
+
+%! expect: A: Am (b. 1909–10) | Ce (b. 1940) | Century (b. 1999–2000) | Zero (b. 1901–02
+%! expect: B: Span (1850/51–1940
+%! expect: C: Autumn (1850–1940) | Spring (1941–1941) | Civil (b. 1850) | Written (b. 1850
+%! expect: Am (b. 1909–10), 1909–10D.
+%! expect: Am (b. 1909–10), 1850E.
+%! expect: אלמוני (נולד תר״ע
+%! expect: פלוני (נולד ת״ש–תש״א
+%! expect: שין (תרי״א–תש״א
+%! expect: תיו (תש״א–תש״א
+%! expect: גימל (נולד תרי״א
+%! expect: ריש (תרי״א–ת״ש/תש״א
+%! absent: 1851

@@ -1152,12 +1152,17 @@
 
 % \declareauthor[born=, died=, place=]{keys}{Hebrew name}{English name}
 % declares an author, for \attribution{key} and for works declared with
-% author=key. A year is a number, AM (5651) or CE (1891): one above 3760 is
-% taken as AM. Hebrew gives the Hebrew year and English the CE year, an AM
-% year being taken as AM - 3760, which is right from January to Elul. A year
-% that isn't a number (c. 1290) is printed as written, or as {Hebrew}{English};
-% so is place=. Years from 5000 to 5999 leave out the thousands (תרנ״א); others
-% keep them (ד׳תת).
+% author=key. A year (here and in year= of \declaresefer) can be:
+%   a number, AM (5651) or CE (1891): one above 3760 is taken as AM. Each year
+%   of one calendar overlaps two of the other, so the other language gives
+%   both: 5670 is תר״ע in Hebrew and 1909–10 in English, and 1940 is 1940 in
+%   English and ת״ש–תש״א in Hebrew. Within a lifespan they are joined with a
+%   slash, since a dash already separates birth from death;
+%   a full date, which settles it: {1}{kislev}{5611}, the arguments of \taarich,
+%   or 1850-11-05, as for \taarich[civil];
+%   {Hebrew}{English}, or anything else that isn't a number (c. 1290), printed
+%   as written. So is place=.
+% Years from 5000 to 5999 leave out the thousands (תרנ״א); others keep them (ד׳תת).
 \prop_new:N \g__mm_author_prop
 \tl_new:N \l__mm_born_tl
 \tl_new:N \l__mm_died_tl
@@ -1186,26 +1191,87 @@
 \msg_new:nnn { mareimekomot } { unknown-author }
 	{ Unknown~author~`#1'.~Declare~it~with~\iow_char:N\\declareauthor. }
 
-% #1 a year, in the language around
-\int_new:N \l__mm_year_int
-\cs_new_protected:Npn \__mm_year:n #1
+% #1 a Hebrew year as a number
+\cs_new:Npn \__mm_hebrew_year:n #1
 	{
-		\regex_match:nnTF { \A \s* [0-9]+ \s* \Z } {#1}
-			{
-				\int_set:Nn \l__mm_year_int {#1}
-				\int_compare:nNnT \l__mm_year_int < { 3761 }
-					{ \int_add:Nn \l__mm_year_int { 3760 } }
-				\__mm_if_hebrew:TF
-					{
-						\int_compare:nNnTF { \int_div_truncate:nn \l__mm_year_int { 1000 } } = 5
-							{ \exp_args:NnV \__mm_shanah:nn { \c_true_bool } \l__mm_year_int }
-							{ \exp_args:NnV \__mm_shanah:nn { \c_false_bool } \l__mm_year_int }
-					}
-					{ \int_eval:n { \l__mm_year_int - 3760 } }
-			}
-			{ \__mm_text:n {#1} }
+		\__mm_shanah:nn
+			{ \int_compare_p:nNn { \int_div_truncate:nn {#1} { 1000 } } = { 5 } } {#1}
 	}
-\cs_generate_variant:Nn \__mm_year:n { V }
+\cs_generate_variant:Nn \__mm_hebrew_year:n { e }
+% #1 what joins them, #2 a CE year: it and the next, 1909–10, 1999–2000
+\cs_new_protected:Npn \__mm_ce_years:nn #1 #2
+	{
+		\int_eval:n {#2}
+		#1
+		\int_compare:nNnTF { \int_div_truncate:nn {#2} { 100 } }
+			= { \int_div_truncate:nn { #2 + 1 } { 100 } }
+			{
+				\int_compare:nNnT { \int_mod:nn { #2 + 1 } { 100 } } < { 10 } { 0 }
+				\int_eval:n { \int_mod:nn { #2 + 1 } { 100 } }
+			}
+			{ \int_eval:n { #2 + 1 } }
+	}
+% #1 AM year and #2 CE year of a date known exactly, in the language around
+\cs_new_protected:Npn \__mm_exact_year:nn #1 #2
+	{ \__mm_if_hebrew:TF { \__mm_hebrew_year:e { \int_eval:n {#1} } } { \int_eval:n {#2} } }
+% #1 what joins two years in one, #2 a year, in the language around
+\int_new:N \l__mm_year_int
+\cs_new_protected:Npn \__mm_year:nn #1 #2
+	{
+		\regex_match:nnTF { \A \s* [0-9]+ \s* \Z } {#2}
+			{
+				\int_set:Nn \l__mm_year_int {#2}
+				\int_compare:nNnTF \l__mm_year_int < { 3761 }
+					{
+						\__mm_if_hebrew:TF
+							{
+								\__mm_hebrew_year:e { \int_eval:n { \l__mm_year_int + 3760 } }
+								#1
+								\__mm_hebrew_year:e { \int_eval:n { \l__mm_year_int + 3761 } }
+							}
+							{ \int_use:N \l__mm_year_int }
+					}
+					{
+						\__mm_if_hebrew:TF
+							{ \__mm_hebrew_year:e { \int_use:N \l__mm_year_int } }
+							{ \__mm_ce_years:nn {#1} { \l__mm_year_int - 3761 } }
+					}
+			}
+			{
+				\regex_extract_once:nnNTF { \A \s* ([0-9]+) - ([0-9]+) - ([0-9]+) \s* \Z } {#2} \l_tmpa_seq
+					{
+						\__mm_from_civil:nnnN
+							{ \seq_item:Nn \l_tmpa_seq { 2 } }
+							{ \seq_item:Nn \l_tmpa_seq { 3 } }
+							{ \seq_item:Nn \l_tmpa_seq { 4 } }
+							\l__mm_date_int
+						\exp_args:NV \__mm_to_hebrew:n \l__mm_date_int
+						\__mm_exact_year:nn { \l__mm_hyear_int } { \seq_item:Nn \l_tmpa_seq { 2 } }
+					}
+					{
+						\bool_lazy_and:nnTF
+							{ \int_compare_p:nNn { \tl_count:n {#2} } = { 3 } }
+							{ \tl_if_head_is_group_p:n {#2} }
+							{ \__mm_year_date:nnn #2 }
+							{ \__mm_text:n {#2} }
+					}
+			}
+	}
+\cs_generate_variant:Nn \__mm_year:nn { nV }
+% #1 day, #2 month, #3 AM year: the year of that Hebrew date
+\cs_new_protected:Npn \__mm_year_date:nnn #1 #2 #3
+	{
+		\__mm_read_date:nnnT {#1} {#2} {#3}
+			{
+				\__mm_from_hebrew:nnN { \l__mm_month_tl } {#1} \l__mm_date_int
+				\__mm_from_civil:nnnN { #3 - 3760 } { 1 } { 1 } \l__mm_end_int
+				\__mm_exact_year:nn {#3}
+					{
+						#3 - 3760
+						\int_compare:nNnT \l__mm_date_int < \l__mm_end_int { - 1 }
+					}
+			}
+	}
 % the author's dates, in parentheses after the name: born and died (1838–1933),
 % or either alone (b. 1838 / d. 1933)
 \cs_new_protected:Npn \__mm_lifetime:
@@ -1216,11 +1282,11 @@
 			{
 				\c_space_tl (
 				\tl_if_blank:VTF \l__mm_born_tl
-					{ \__mm_if_hebrew:TF { נפטר } { d. } \nobreakspace \__mm_year:V \l__mm_died_tl }
+					{ \__mm_if_hebrew:TF { נפטר } { d. } \nobreakspace \__mm_year:nV { \__mm_dash: } \l__mm_died_tl }
 					{
 						\tl_if_blank:VTF \l__mm_died_tl
-							{ \__mm_if_hebrew:TF { נולד } { b. } \nobreakspace \__mm_year:V \l__mm_born_tl }
-							{ \__mm_year:V \l__mm_born_tl \__mm_dash: \__mm_year:V \l__mm_died_tl }
+							{ \__mm_if_hebrew:TF { נולד } { b. } \nobreakspace \__mm_year:nV { \__mm_dash: } \l__mm_born_tl }
+							{ \__mm_year:nV { / } \l__mm_born_tl \__mm_dash: \__mm_year:nV { / } \l__mm_died_tl }
 					}
 				)
 			}
@@ -1240,7 +1306,7 @@
 				\__mm_text:v { g__mm_author_ \l__mm_id_str _name_tl }
 				\__mm_lifetime:
 				\tl_if_blank:VF \l__mm_place_tl { , ~ \__mm_text:V \l__mm_place_tl }
-				\tl_if_blank:nF {#3} { , ~ \__mm_year:n {#3} }
+				\tl_if_blank:nF {#3} { , ~ \__mm_year:nn { \__mm_dash: } {#3} }
 			}
 			{
 				\msg_error:nnn { mareimekomot } { unknown-author } {#1}
@@ -1572,58 +1638,67 @@
 	{ #1~is~a~leap~year:~write~adar1~or~adar2~for~a~date~in~Adar. }
 \msg_new:nnn { mareimekomot } { wrong-weekday }
 	{ #1~wasn't~a~#2. }
-% #1 day, #2 month, #3 year; ends the group \taarich began
+% #1 day, #2 month, #3 year: sets the year, and \l__mm_month_tl to the month's
+% number, or complains; #4 if there is such a day
 \tl_new:N \l__mm_month_tl
-\cs_new_protected:Npn \__mm_taarich:nnn #1 #2 #3
+\cs_new_protected:Npn \__mm_read_date:nnnT #1 #2 #3 #4
 	{
 		\regex_match:nnTF { \A \s* [0-9]+ \s+ [0-9]+ \s* \Z } { #1 ~ #3 }
 			{
 				\__mm_set_year:n {#3}
 				\__mm_normalise:Nn \l__mm_key_str {#2}
-				\prop_get:NVNF \g__mm_monthnumber_prop \l__mm_key_str \l__mm_month_tl
-					{ \tl_set:Nn \l__mm_month_tl { 0 } }
-				% Adar: the one month of an ordinary year, the second of a leap year
-				\int_compare:nNnT { \l__mm_month_tl } = { 0 }
+				\prop_get:NVNTF \g__mm_monthnumber_prop \l__mm_key_str \l__mm_month_tl
 					{
-						\__mm_if_leap:nTF {#3}
+						% Adar: the one month of an ordinary year, the second of a leap year
+						\int_compare:nNnT { \l__mm_month_tl } = { 0 }
 							{
-								\str_if_eq:VnT \l__mm_key_str { adar }
-									{ \msg_warning:nnn { mareimekomot } { which-adar } {#3} }
-								\tl_set:Nn \l__mm_month_tl { 13 }
-							}
-							{ \tl_set:Nn \l__mm_month_tl { 12 } }
-					}
-				\bool_lazy_and:nnT
-					{ \int_compare_p:nNn { \l__mm_month_tl } = { 13 } }
-					{ ! \__mm_if_leap_p:n {#3} }
-					{
-						\msg_warning:nnnn { mareimekomot } { not-leap } {#2} {#3}
-						\tl_set:Nn \l__mm_month_tl { 12 }
-					}
-				\int_compare:nNnTF {#1} > { \__mm_month_days:n { \l__mm_month_tl } }
-					{
-						\msg_error:nnxxxx { mareimekomot } { no-such-day }
-							{#1} {#2} {#3} { \__mm_month_days:n { \l__mm_month_tl } }
-					}
-					{
-						\tl_if_empty:NF \l__mm_weekday_tl
-							{
-								\__mm_from_hebrew:nnN { \l__mm_month_tl } {#1} \l__mm_date_int
-								\int_compare:nNnF { \int_mod:nn { \l__mm_date_int } { 7 } + 1 } = { \l__mm_weekday_tl }
+								\__mm_if_leap:nTF {#3}
 									{
-										\msg_warning:nnxx { mareimekomot } { wrong-weekday } { #1~#2~#3 }
-											{ \int_case:nn { \l__mm_weekday_tl }
-												{
-													{ 1 } { Sunday } { 2 } { Monday } { 3 } { Tuesday } { 4 } { Wednesday }
-													{ 5 } { Thursday } { 6 } { Friday } { 7 } { Shabbat }
-												}
-											}
+										\str_if_eq:VnT \l__mm_key_str { adar }
+											{ \msg_warning:nnn { mareimekomot } { which-adar } {#3} }
+										\tl_set:Nn \l__mm_month_tl { 13 }
+									}
+									{ \tl_set:Nn \l__mm_month_tl { 12 } }
+							}
+						\bool_lazy_and:nnT
+							{ \int_compare_p:nNn { \l__mm_month_tl } = { 13 } }
+							{ ! \__mm_if_leap_p:n {#3} }
+							{
+								\msg_warning:nnnn { mareimekomot } { not-leap } {#2} {#3}
+								\tl_set:Nn \l__mm_month_tl { 12 }
+							}
+						\int_compare:nNnTF {#1} > { \__mm_month_days:n { \l__mm_month_tl } }
+							{
+								\msg_error:nnxxxx { mareimekomot } { no-such-day }
+									{#1} {#2} {#3} { \__mm_month_days:n { \l__mm_month_tl } }
+							}
+							{#4}
+					}
+					{ \msg_error:nnn { mareimekomot } { bad-date } { #1~#2~#3 } }
+			}
+			{ \msg_error:nnn { mareimekomot } { bad-date } { #1~#2~#3 } }
+	}
+% #1 day, #2 month, #3 year; ends the group \taarich began
+\cs_new_protected:Npn \__mm_taarich:nnn #1 #2 #3
+	{
+		\__mm_read_date:nnnT {#1} {#2} {#3}
+			{
+				\tl_if_empty:NF \l__mm_weekday_tl
+					{
+						\__mm_from_hebrew:nnN { \l__mm_month_tl } {#1} \l__mm_date_int
+						\int_compare:nNnF { \int_mod:nn { \l__mm_date_int } { 7 } + 1 } = { \l__mm_weekday_tl }
+							{
+								\msg_warning:nnxx { mareimekomot } { wrong-weekday } { #1~#2~#3 }
+									{ \int_case:nn { \l__mm_weekday_tl }
+										{
+											{ 1 } { Sunday } { 2 } { Monday } { 3 } { Tuesday } { 4 } { Wednesday }
+											{ 5 } { Thursday } { 6 } { Friday } { 7 } { Shabbat }
+										}
 									}
 							}
 					}
 				\__mm_print_date:nnn {#1} {#2} {#3}
 			}
-			{ \msg_error:nnn { mareimekomot } { bad-date } { #1~#2~#3 } }
 		\group_end:
 	}
 % #1 a civil date, as 2019-01-01, or today; ends the group \taarich began
