@@ -1,0 +1,16 @@
+% \LORD: small capitals that don't depend on the font having them, in bold too
+% and on slides, and plain text in PDF bookmarks.
+\documentclass{beamer}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\section{The \LORD}
+\begin{document}
+\begin{frame}{Title of the \LORD}
+May the \LORD\ bless you, and \textbf{the \LORD}.
+\end{frame}
+\end{document}
+
+%! expect: Title of the LORD
+%! expect: May the LORD bless you, and the LORD.
+%! absent: Lord
+%! not log: Font shape
