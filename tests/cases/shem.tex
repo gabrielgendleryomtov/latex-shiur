@@ -1,0 +1,60 @@
+% \shem: each name's default rule, with vowels and an inflected form, a prefix
+% outside it, a sheet's own rules, and a word with no Hebrew letters.
+\documentclass{article}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{hebrew}
+א: ל\shem{tetragrammaton}{יהוה}
+
+ב: \shem{adonai}{אדני}
+
+ג: \shem{el}{אל}
+
+ד: \shem{eloah}{אלוה}
+
+ה: \shem{elohim}{אלהים}
+
+ו: \shem{elokim}{אלהיהם}
+
+ז: \shem{shaddai}{שדי}
+
+ח: \shem{tsevaot}{צבאות}
+
+ט: \shem{yah}{יה}
+
+י: \shem{ehyeh}{אהיה}
+
+כ: \shem{elohim}{אֱלֹהֶיךָ}
+
+ל: \shem{el}{אֵל}
+
+\shemsetup{el=2, shaddai=full, elohim=שם}
+מ: \shem{el}{אלים}
+
+נ: \shem{shaddai}{שדי}
+
+ס: \shem{elohim}{אלהים}
+\end{hebrew}
+
+Z \shem{elohim}{God} end.
+\end{document}
+
+%! expect: א: לה׳
+%! expect: ב: אד-ני
+%! expect: ג: א-ל
+%! expect: ד: אלוק
+%! expect: ה: אלקים
+%! expect: ו: אלקיהם
+%! expect: ז: ש-די
+%! expect: ח: צבקות
+%! expect: ט: י-ה
+%! expect: י: אהי-ה
+%! expect: אֹלֶקיָך
+%! expect: מ: אל-ים
+%! expect: נ: שדי
+%! expect: ס: שם
+%! expect: Z God end.
+%! absent: יהוה
+%! absent: צבאות
+%! not log: Tetragrammaton

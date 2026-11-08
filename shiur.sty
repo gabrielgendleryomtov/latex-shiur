@@ -29,12 +29,16 @@
 % accessible=<size> any other size. Slides are unchanged, since bigger type there
 % would need different breaks.
 \newcommand{\shiur@printsize}{}
+% The names of God are printed in full (shemot=full) or substituted
+% (shemot=substitute); by default, in full on slides and substituted on paper.
+\newcommand{\shiur@shemot}{}
 \DeclareKeys[shiur]{
 	maggidshiur .if = shiur@maggidshiur,
 	talmid .code = \shiur@maggidshiurfalse,
 	translations .if = shiur@translations,
 	accessible .code = \def\shiur@printsize{#1},
 	accessible .default:n = 18pt,
+	shemot .code = \def\shiur@shemot{#1},
 }
 \ProcessKeyOptions[shiur]
 
@@ -436,6 +440,7 @@
 \newcommand{\shiur@bodyfont}{}
 \newcommand{\shiur@role}{hebrew}
 \newcommand{\shiur@mekorlang}[4]{%
+	\shiur@checkshem{#4}%
 	{\interlinepenalty\@M\clubpenalty\@M\widowpenalty\@M
 	\noindent\textbf{\shiur@number{#1.\hspace{1em}}}%
 	\mareimekomot@clearattribution\textbf{#3}%
@@ -677,6 +682,7 @@
 % #1 language, #2 text
 \newcommand{\shiur@note}[2]{%
 	\ifbool{shiur@maggidshiur}{%
+		\shiur@checkshem{#2}%
 		\shiur@ifhebrew{#1}
 			{\begin{hebrew}\def\shiur@role{#1}\begin{shiur@notebar}\shiur@rolefont{#1}\shiur@withpunct{#1}{\@firstofone}{#2}\end{shiur@notebar}\end{hebrew}}
 			{\begin{shiur@notebar}#2\end{shiur@notebar}}%
@@ -688,6 +694,178 @@
 
 % Text in a box.
 \newenvironment{boxedtext}{\begin{framed}}{\end{framed}}
+
+%                         ******************
+%                         ** NAMES OF GOD **
+%                         ******************
+
+% \shem{key}{word} marks a name of God, typed as it stands in the source, with
+% its vowels and trop but not its prefixes, so that paper that shouldn't need
+% genizah doesn't carry it: ל\shem{elohim}{...}. Each name has a rule for what is
+% printed instead, which \shemsetup{name=rule, ...} changes:
+%   a number     a hyphen after that letter, which can't break over a line
+%   x>y          the first letter x becomes y, so that inflected forms and
+%                vowels survive
+%   full         the word as typed
+%   other text   printed instead of the word
+% shemot=full or substitute, as a package option or in \shemsetup, is for all
+% names. By default slides print them in full and everything else substitutes.
+% A word with no Hebrew letters is printed as typed.
+\ExplSyntaxOn
+\prop_new:N \g__shiur_shem_key_prop
+\prop_new:N \g__shiur_shem_rule_prop
+\bool_new:N \g__shiur_shem_full_bool
+\str_new:N \l__shiur_shem_key_str
+\tl_new:N \l__shiur_shem_name_tl
+\tl_new:N \l__shiur_shem_rule_tl
+\tl_new:N \l__shiur_shem_word_tl
+% vowels, trop and the joiners found in texts of Tanakh
+\regex_const:Nn \c__shiur_shem_hebrew_regex { [\x{5D0}-\x{5EA}] }
+\msg_new:nnn { shiur } { unknown-shem } { Unknown~name~of~God~`#1'. }
+\msg_new:nnn { shiur } { shemot } { shemot~takes~full~or~substitute,~not~`#1'. }
+\msg_new:nnn { shiur } { shem-too-short } { `#1'~has~fewer~than~#2~letters. }
+\msg_new:nnn { shiur } { unmarked-shem }
+	{
+		The~Tetragrammaton~is~typed~here~without~\iow_char:N\\shem,~so~it~will~be~printed~in~full.
+	}
+% #1 keys (the first names it), #2 its rule
+\cs_new_protected:Npn \__shiur_shem_declare:nn #1 #2
+	{
+		\clist_map_inline:nn {#1}
+			{
+				\mareimekomot@normalise \l__shiur_shem_key_str {##1}
+				\prop_gput:NVe \g__shiur_shem_key_prop \l__shiur_shem_key_str { \clist_item:nn {#1} { 1 } }
+			}
+		\prop_gput:Nen \g__shiur_shem_rule_prop { \clist_item:nn {#1} { 1 } } {#2}
+	}
+\cs_generate_variant:Nn \prop_gput:Nnn { NVe, Nen }
+\__shiur_shem_declare:nn { tetragrammaton, yhvh, havayah } { ה׳ }
+\__shiur_shem_declare:nn { adonai, adonay, adnut } { 2 }
+\__shiur_shem_declare:nn { el } { 1 }
+\__shiur_shem_declare:nn { eloah } { ה > ק }
+\__shiur_shem_declare:nn { elohim, elokim } { ה > ק }
+\__shiur_shem_declare:nn { shaddai, shadday } { 1 }
+\__shiur_shem_declare:nn { tzevaot, tzvaot } { א > ק }
+\__shiur_shem_declare:nn { yah } { 1 }
+\__shiur_shem_declare:nn { ehyeh, eheyeh } { 3 }
+% #1 a key: sets \l__shiur_shem_name_tl and does #2, or complains
+\cs_new_protected:Npn \__shiur_shem_lookup:nT #1 #2
+	{
+		\mareimekomot@normalise \l__shiur_shem_key_str {#1}
+		\prop_get:NVNTF \g__shiur_shem_key_prop \l__shiur_shem_key_str \l__shiur_shem_name_tl
+			{#2}
+			{ \msg_error:nnn { shiur } { unknown-shem } {#1} }
+	}
+\cs_new_protected:Npn \__shiur_shem_mode:n #1
+	{
+		\str_case:nnF {#1}
+			{
+				{ full } { \bool_gset_true:N \g__shiur_shem_full_bool }
+				{ substitute } { \bool_gset_false:N \g__shiur_shem_full_bool }
+			}
+			{ \msg_error:nnn { shiur } { shemot } {#1} }
+	}
+\tl_if_empty:NTF \shiur@shemot
+	{ \legacy_if:nT { shiur@beamer } { \__shiur_shem_mode:n { full } } }
+	{ \exp_args:NV \__shiur_shem_mode:n \shiur@shemot }
+\NewDocumentCommand \shemsetup { m }
+	{
+		\keyval_parse:nnn
+			{ \msg_error:nnn { shiur } { unknown-shem } }
+			{ \__shiur_shem_set:nn }
+			{#1}
+	}
+\cs_new_protected:Npn \__shiur_shem_set:nn #1 #2
+	{
+		\str_if_eq:nnTF {#1} { shemot }
+			{ \__shiur_shem_mode:n {#2} }
+			{
+				\__shiur_shem_lookup:nT {#1}
+					{ \prop_gput:NVn \g__shiur_shem_rule_prop \l__shiur_shem_name_tl {#2} }
+			}
+	}
+\NewDocumentCommand \shem { m m }
+	{
+		\__shiur_shem_lookup:nT {#1}
+			{
+				\bool_if:NTF \g__shiur_shem_full_bool
+					{#2}
+					{
+						\regex_match:NnTF \c__shiur_shem_hebrew_regex {#2}
+							{
+								\prop_get:NVN \g__shiur_shem_rule_prop \l__shiur_shem_name_tl \l__shiur_shem_rule_tl
+								\exp_args:NV \__shiur_shem_apply:nn \l__shiur_shem_rule_tl {#2}
+							}
+							{#2}
+					}
+			}
+	}
+% #1 rule, #2 word
+\cs_new_protected:Npn \__shiur_shem_apply:nn #1 #2
+	{
+		\str_if_eq:nnTF {#1} { full }
+			{#2}
+			{
+				\regex_match:nnTF { \A \s* [0-9]+ \s* \Z } {#1}
+					{ \__shiur_shem_hyphen:nn {#1} {#2} }
+					{
+						\tl_if_in:nnTF {#1} { > }
+							{ \__shiur_shem_swap:w #1 \q_stop {#2} }
+							{#1}
+					}
+			}
+	}
+\cs_new_protected:Npn \__shiur_shem_hyphen:nn #1 #2
+	{
+		\tl_set:Nn \l__shiur_shem_word_tl {#2}
+		\regex_replace_once:nnNTF
+			{
+				\A
+				(
+					(?:
+						[^\x{5D0}-\x{5EA}]*
+						[\x{5D0}-\x{5EA}]
+						[\x{34F}\x{591}-\x{5BD}\x{5BF}\x{5C1}\x{5C2}\x{5C4}\x{5C5}\x{5C7}\x{200D}]*
+					){#1}
+				)
+			}
+			{ \1 \c{mbox} \cB\{ - \cE\} }
+			\l__shiur_shem_word_tl
+			{ \l__shiur_shem_word_tl }
+			{ \msg_error:nnnn { shiur } { shem-too-short } {#2} {#1} }
+	}
+\cs_new_protected:Npn \__shiur_shem_swap:w #1 > #2 \q_stop #3
+	{
+		\tl_set:Nn \l__shiur_shem_word_tl {#3}
+		\tl_replace_once:Nee \l__shiur_shem_word_tl { \tl_trim_spaces:n {#1} } { \tl_trim_spaces:n {#2} }
+		\l__shiur_shem_word_tl
+	}
+\cs_generate_variant:Nn \tl_replace_once:Nnn { Nee }
+% a warning, while names are being substituted, for text with a Tetragrammaton
+% that isn't in \shem
+\regex_const:Nn \c__shiur_shem_marked_regex { \c{shem} \cB. .*? \cE. \cB. .*? \cE. }
+\regex_const:Nn \c__shiur_shem_tetragrammaton_regex
+	{
+		\x{5D9} [\x{34F}\x{591}-\x{5BD}\x{5BF}\x{5C1}\x{5C2}\x{5C4}\x{5C5}\x{5C7}\x{200D}]*
+		\x{5D4} [\x{34F}\x{591}-\x{5BD}\x{5BF}\x{5C1}\x{5C2}\x{5C4}\x{5C5}\x{5C7}\x{200D}]*
+		\x{5D5} [\x{34F}\x{591}-\x{5BD}\x{5BF}\x{5C1}\x{5C2}\x{5C4}\x{5C5}\x{5C7}\x{200D}]*
+		\x{5D4}
+	}
+\cs_new_protected:Npn \shiur@checkshem #1
+	{
+		\bool_if:NF \g__shiur_shem_full_bool
+			{
+				\prop_get:NnN \g__shiur_shem_rule_prop { tetragrammaton } \l__shiur_shem_rule_tl
+				\str_if_eq:VnF \l__shiur_shem_rule_tl { full }
+					{
+						\tl_set:Nn \l__shiur_shem_word_tl {#1}
+						\regex_replace_all:NnN \c__shiur_shem_marked_regex { } \l__shiur_shem_word_tl
+						\regex_match:NVT \c__shiur_shem_tetragrammaton_regex \l__shiur_shem_word_tl
+							{ \msg_warning:nn { shiur } { unmarked-shem } }
+					}
+			}
+	}
+\ExplSyntaxOff
 
 %                         ************
 %                         ** MACROS **
@@ -704,4 +882,4 @@
 	{L{\fontsize{\dimexpr 0.8\dimexpr\f@size pt\relax\relax}{\baselineskip}\selectfont ORD}}
 
 \RequirePackage{hyperref}
-\pdfstringdefDisableCommands{\def\LORD{LORD}}
+\pdfstringdefDisableCommands{\def\LORD{LORD}\let\shem\@gobbletwo}

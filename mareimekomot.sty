@@ -1786,6 +1786,8 @@
 		\tl_gset:Nn \g__mm_last_tl {#1}
 		\bool_gset_true:N \g__mm_referred_bool
 	}
+% for packages: match a key as loosely as this package does
+\cs_new_protected:Npn \mareimekomot@normalise #1 #2 { \__mm_normalise:Nn #1 {#2} }
 % for packages: forget the last reference, or note that one was made since
 \cs_new_protected:Npn \mareimekomot@forget { \tl_gclear:N \g__mm_last_tl }
 \cs_new_protected:Npn \mareimekomot@startunit { \bool_gset_false:N \g__mm_referred_bool }

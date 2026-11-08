@@ -1,0 +1,14 @@
+% Slides print names in full; an unmarked Tetragrammaton is no matter there.
+\documentclass{beamer}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{mekor}[Heading]
+\begin{mekorlang}{hebrew}
+ברך \shem{tetragrammaton}{יהוה} ו\shem{el}{אל} ויהוה
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: ברך יהוה ואל
+%! not log: Tetragrammaton

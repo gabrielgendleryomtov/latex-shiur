@@ -1,0 +1,28 @@
+% shemot=full on paper; then turning substitution back on; and the warning for
+% a Tetragrammaton not in \shem, here in a source with teudot's colouring.
+\documentclass{article}
+\usepackage[shemot=full]{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah{j}{blue}
+\begin{document}
+\begin{hebrew}
+א: \shem{el}{אל}
+\end{hebrew}
+
+\shemsetup{shemot=substitute}
+\begin{mekor}[Heading]
+\begin{mekorlang}{hebrew}
+\teudah{j} ב: ל\shem{tetragrammaton}{יהוה} ו\shem{el}{אל} סוף
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[Heading]
+\begin{mekorlang}{hebrew}
+ג: יהוה
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: א: אל
+%! expect: ב: לה׳ וא-ל סוף
+%! log: Tetragrammaton is typed here
