@@ -194,6 +194,45 @@ word before it, and it never doubles up: straight before \cs{pasuk} or \cs{perek
 the marker's own ellipsis, and at a \cs{mekorbreak} it merges with the break's. So to leave out
 the end of verse 22 and go on with verse 23, write \verb|\dilug \pasuk|, or \verb|\pasuk*|.
 
+\cs{etc} is for a quotation cut short within a source, where the source itself goes on quoting
+no further: \verb|``May the \LORD\ bless you \etc''| gives ``May the \LORD\ bless you \etc''. In
+Hebrew it is \texthebrew{וגו׳} in a \texttt{mikra} \texttt{mekorlang} and \texthebrew{וכו׳} in any
+other; \verb|\etc[verse]| and \verb|\etc[text]| choose. No space follows it, so it can come
+straight before a closing quotation mark or a comma.
+
+\subsection{Names of God}\label{sec:shem}
+
+So that paper needn't go into genizah, \cs{shem}\verb|{key}{word}| marks a name of God in Hebrew.
+The word is typed as it stands in the source, with its vowels and trop, but without its prefixes,
+which stay outside: \verb|\shem{key}{...}| comes straight after a \texthebrew{ל} or \texthebrew{ו}.
+Each name has a rule for what is printed instead:
+\begin{center}
+\begin{tabular}{@{} l l l @{}}
+\toprule
+Key & Rule & Printed \\
+\midrule
+\texttt{tetragrammaton} & \texthebrew{ה׳} & \texthebrew{\shem{tetragrammaton}{יהוה}} \\
+\texttt{adonai} & \verb|2| & \texthebrew{\shem{adonai}{אדני}} \\
+\texttt{el} & \verb|1| & \texthebrew{\shem{el}{אל}} \\
+\texttt{eloah} & \texthebrew{ה}\verb|>|\texthebrew{ק} & \texthebrew{\shem{eloah}{אלוה}} \\
+\texttt{elohim} & \texthebrew{ה}\verb|>|\texthebrew{ק} & \texthebrew{\shem{elohim}{אלהים}}, \texthebrew{\shem{elohim}{אלהינו}} \\
+\texttt{shaddai} & \verb|1| & \texthebrew{\shem{shaddai}{שדי}} \\
+\texttt{tzevaot} & \texthebrew{א}\verb|>|\texthebrew{ק} & \texthebrew{\shem{tzevaot}{צבאות}} \\
+\texttt{yah} & \verb|1| & \texthebrew{\shem{yah}{יה}} \\
+\texttt{ehyeh} & \verb|3| & \texthebrew{\shem{ehyeh}{אהיה}} \\
+\bottomrule
+\end{tabular}
+\end{center}
+A sheet changes any of them with \cs{shemsetup}\verb|{el=2, shaddai=full}|. A number is a hyphen
+after that letter, which can't break over a line; \verb|x>y| changes the first letter \verb|x| to
+\verb|y|, so that inflected forms and vowels survive; \verb|full| prints the word as typed; and
+anything else is printed instead of the word. A word with no Hebrew letters is printed as typed.
+
+Slides print the names in full, and every other version substitutes them. The option
+\verb|shemot=full| or \verb|shemot=substitute|, to the package or in \cs{shemsetup}, chooses. While
+names are being substituted, \texttt{shiur} warns about a Tetragrammaton in a source or note that
+isn't marked with \cs{shem}, since it would be printed.
+
 \subsection{References}\label{sec:references}
 
 The references in headings come from the \texttt{mareimekomot} package, which \texttt{shiur}
@@ -507,6 +546,7 @@ Verse numbers stay in place in every version. Its manual, \texttt{teudot-doc.pdf
 \begin{description}
 \item[\cs{hdot}, \cs{Hdot}] \hdot\ and \Hdot, for transliteration (\Hdot anukah).
 \item[\cs{sectionsymbol}] \sectionsymbol.
+\item[\cs{LORD}] \LORD, the name of God as English Bibles print it, in small capitals made from the current font, so that it works in bold and on slides too.
 \item[\env{boxedtext}] text in a box, on handouts and slides.
 \end{description}
 

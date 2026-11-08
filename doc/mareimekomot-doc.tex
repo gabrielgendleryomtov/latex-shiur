@@ -387,11 +387,21 @@ known, and where they lived.
 \end{Verbatim}
 \declareauthor[born=1932, place={{ירושלים}{Jerusalem}}]{asherweiss}{הר׳ אשר וייס}{R. Asher Weiss}%
 gives ``\attribution{asherweiss}'' and \mbox{\texthebrew{\attribution{asherweiss}}}. Each key is
-optional. A year may be AM (5692) or CE (1932): one above 3760 is taken as AM. English always
-gives the CE year, and Hebrew the Hebrew one, without the thousands from 5000 to 5999
-(\texthebrew{תרצ״ב}) and with them otherwise (\texthebrew{ד׳ת״ת}). An AM year is taken as
-AM\,$-$\,3760, which is right from January to Elul. A year that isn't a number, such as
-\verb|c. 1290|, is printed as written, or given as \verb|{Hebrew}{English}|; so is a place.
+optional. English always gives the CE year, and Hebrew the Hebrew one, without the thousands from
+5000 to 5999 (\texthebrew{תרצ״ב}) and with them otherwise (\texthebrew{ד׳ת״ת}). A year can be
+written in any of these ways, here and in \texttt{year=} (section below):
+\begin{itemize}
+\item A number, AM (\verb|5692|) or CE (\verb|1932|): one above 3760 is taken as AM. Each year of
+one calendar overlaps two of the other, so the language that wasn't given a year shows both:
+\verb|5670| is \texthebrew{תר״ע} in Hebrew and 1909--10 in English, and \verb|1940| is 1940 in
+English and \texthebrew{ת״ש--תש״א} in Hebrew. Within a lifespan they are joined with a slash,
+since a dash already separates birth from death: (1850/51--1940).
+\item A full date, which settles both years: a Hebrew one as \verb|{1}{kislev}{5611}|, the
+arguments of \cs{taarich}, or a civil one as \verb|1850-11-05|, as for \cs{taarich}\verb|[civil]|.
+Only the year is printed.
+\item \verb|{Hebrew}{English}|, or anything else that isn't a number, such as \verb|c. 1290|,
+printed as written. A place is given in the same way.
+\end{itemize}
 
 A few authors of the built-in works are declared, for \cs{attribution}:
 \begin{center}
@@ -437,7 +447,7 @@ under the source's heading (section~\ref{sec:packages}). In \texttt{shiur}, a so
 heading is \verb|\sefer{taameihaminhagim}{p. 500}| is headed
 \begin{center}
 \textbf{Ta'amei haMinhagim p. 500}\\
-\textit{R. Avraham Yitzḥak Sperling, Lvov, 1891}
+\textit{R. Avraham Yitzḥak Sperling, Lvov, 1890--91}
 \end{center}
 in English, and the same in Hebrew. A subtitle the source gives itself wins, and
 \texttt{attribution=off} turns this off.
