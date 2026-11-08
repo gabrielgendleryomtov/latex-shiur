@@ -590,6 +590,35 @@
 				\__shiur_dilug_next:nn { \bool_gset_true:N \g__shiur_dilug_bool } { \c_space_tl }
 			}
 	}
+% \etc cuts a quotation short within a source or note, where \dilug is for text
+% left out of the source itself: "..." in English, and in Hebrew וגו׳ in a mikra
+% mekorlang and וכו׳ in any other, or as chosen by \etc[verse] or \etc[text]. No
+% space follows it, so that it can come straight before a quotation mark or comma.
+\msg_new:nnn { shiur } { unknown-etc }
+	{ \iow_char:N\\etc~takes~verse~or~text,~not~`#1'. }
+\NewDocumentCommand \etc { O{} }
+	{
+		\__shiur_if_silent:TF { }
+			{
+				\mode_leave_vertical:
+				\dim_compare:nNnT \lastskip > \c_zero_dim { \unskip \nobreakspace }
+				\str_if_eq:VnTF \languagename { hebrew }
+					{
+						\str_case_e:nnF
+							{
+								\tl_if_blank:nTF {#1}
+									{ \str_if_eq:VnTF \shiur@role { mikra } { verse } { text } }
+									{#1}
+							}
+							{
+								{ verse } { וגו׳ }
+								{ text } { וכו׳ }
+							}
+							{ \msg_error:nnn { shiur } { unknown-etc } {#1} }
+					}
+					{ \shiur@ellipsis }
+			}
+	}
 % #1 if a verse marker, a break or \dilug comes next, #2 if not
 \cs_new_protected:Npn \__shiur_dilug_next:nn #1 #2
 	{
@@ -649,7 +678,7 @@
 \newcommand{\shiur@note}[2]{%
 	\ifbool{shiur@maggidshiur}{%
 		\shiur@ifhebrew{#1}
-			{\begin{hebrew}\begin{shiur@notebar}\shiur@rolefont{#1}\shiur@withpunct{#1}{\@firstofone}{#2}\end{shiur@notebar}\end{hebrew}}
+			{\begin{hebrew}\def\shiur@role{#1}\begin{shiur@notebar}\shiur@rolefont{#1}\shiur@withpunct{#1}{\@firstofone}{#2}\end{shiur@notebar}\end{hebrew}}
 			{\begin{shiur@notebar}#2\end{shiur@notebar}}%
 	}{}%
 }

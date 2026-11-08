@@ -1,0 +1,34 @@
+% \etc: an ellipsis in English, וגו׳ in a mikra mekorlang and וכו׳ in any other,
+% or as chosen, with no space after it.
+\documentclass{article}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\setshiurfont{mikra}{FreeSerif}
+\setshiurfont{rashi}{FreeSerif}
+\begin{document}
+A ``May the \LORD\ bless you \etc'', and on.
+
+\begin{mekor}[Heading]
+\begin{mekorlang}{mikra}
+ברך ראשון \etc
+\end{mekorlang}
+\begin{mekorlang}{hebrew}
+ברך שני \etc, ברך שלישי \etc[verse], ברך רביעי \etc[text]
+\end{mekorlang}
+\begin{mekorlang}{rashi}
+ברך חמישי \etc
+\end{mekorlang}
+\begin{mekorlang}{english}
+B one \etc[verse] two
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: A “May the
+%! expect: bless you ...”, and on.
+%! expect: ברך ראשון וגו׳
+%! expect: ברך שני וכו׳
+%! expect: ברך שלישי וגו׳
+%! expect: ברך רביעי וכו׳
+%! expect: ברך חמישי וכו׳
+%! expect: B one ...two
