@@ -79,10 +79,10 @@ Compile it with `xelatex` (twice, for the PDF bookmarks).
 | `\etc` | Cuts a quotation short within a source: "..." in English, and in Hebrew וגו׳ in a `mikra` `mekorlang` and וכו׳ in any other (`\etc[verse]` or `\etc[text]` to choose). No space follows it. |
 | `\setshiurfont{role}[options]{font}` | Choose the font for `hebrew`, `mikra` or `rashi`, with `fontspec` options. Unset roles get an installed font from a built-in list. |
 | `hearah` | A note for the maggid shiur (הערה), printed only with `maggidshiur`, and never on slides. Optional argument: its language. |
-| `\mekorbreak`, `\mekorbreak*` | Split a source over several slides, with or without an ellipsis at the cut. Handouts ignore it. |
+| `\mekorbreak`, `\mekorbreak*` | Split a source over several slides, with or without an ellipsis at the cut. Handouts ignore it. Each language needs the same number: LaTeX warns if they differ. |
 | `\iftranslations{bilingual}{Hebrew-only}` | Text for just one of the two versions. |
-| `\attribution{who}{where}{when}`, `\attribution{key}`, `\declareauthor` | "who, where, when", leaving out empty parts; or an author declared once with `\declareauthor[born=1895, died=1986, place=New York]{feinstein}{...}{R. Moshe Feinstein}`, in each language. A work declared with its author (`\declaresefer[author=feinstein, ...]`) gives the author under a source's heading by itself (`\mareimekomotsetup{attribution=off}` stops it). A lone year gives both years it overlaps in the other calendar (5670 is 1909–10 in English); a full date, `{1}{kislev}{5611}` or `1850-11-05`, settles it. |
-| `\hdot`, `\Hdot`, `\sectionsymbol`, `\LORD`, `boxedtext` | ḥ, Ḥ, §, the name of God in small capitals as English Bibles print it (in any font), and text in a box. |
+| `\attribution{who}{where}{when}`, `\attribution{key}`, `\declareauthor` | "who, where, when", leaving out empty parts; or an author declared once with `\declareauthor[born=1895, died=1986, place=New York]{feinstein}{...}{R. Moshe Feinstein}`, in each language. A work declared with its author (`\declaresefer[author=feinstein, ...]`) gives the author under a source's heading by itself, and a subtitle starting with `+` is added to it (`\mareimekomotsetup{attribution=off}` stops it). A lone year gives both years it overlaps in the other calendar (5670 is 1909–10 in English); a full date, `{1}{kislev}{5611}` or `1850-11-05`, settles it. |
+| `\hdot`, `\Hdot`, `\sectionsymbol`, `\LORD`, `\YHWH`, `boxedtext` | ḥ, Ḥ, §, the name of God in small capitals as English Bibles print it, or as Y with small capitals HWH (in any font), and text in a box. |
 
 ### Fonts
 
@@ -133,8 +133,9 @@ at the top of the body, before `\begin{document}`, so they are set once for ever
 `scripts/newshiur --help` lists its options.
 
 `scripts/buildshiur [FOLDER]` then compiles every version at once, each as many times as it
-needs, and prints `ok` or the first error, with its file and line, for each. It also lists the
-slides whose text runs off the bottom. The PDFs go next to the versions' files, and the auxiliary
+needs, and prints `ok` or the first error, with its file and line, for each. At the
+end it lists things to check: slides whose text runs off the bottom, sources whose languages have
+different numbers of slide breaks, and missing characters. The PDFs go next to the versions' files, and the auxiliary
 files (`.aux`, `.log` and so on) in a folder called `build`, which can be deleted at any time;
 `--clean` deletes them afterwards. Both scripts run on Linux and macOS, and on Windows in Git Bash
 or WSL.

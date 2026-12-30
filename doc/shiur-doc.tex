@@ -132,7 +132,12 @@ is given by key, as \verb|\attribution{feinstein}|, ``\attribution{feinstein}'',
 language. And when the heading cites a work declared with its author
 (\verb|\declaresefer[author=...]|), a \env{mekorlang} without a subtitle gets the author as
 one, so it is written once, with the work; \verb|\mareimekomotsetup{attribution=off}| stops
-that. See ``\nameref{sec:references}''.
+that. To add to the author instead of replacing it, start the subtitle with \texttt{+}:
+\begin{Verbatim}
+\begin{mekorlang}[+Adapted from the translation on Sefaria]{english}
+\end{Verbatim}
+prints the author, a full stop (in Hebrew, a comma) and the addition, or the addition alone if
+the work has no author. For a subtitle that really starts with a plus sign, type \verb|{+}|. See ``\nameref{sec:references}''.
 
 \subsection{Verse numbers}
 
@@ -365,8 +370,10 @@ buildshiur wheat
 compiles every wrapper of every body in the folder \texttt{wheat} (or, with no folder named,
 the current one) side by side, each as many times as its bookmarks and slide navigation
 need. It prints a line for each version: \texttt{ok}, or the first error with its file and
-line. It also lists the slides whose text runs off the bottom, with the line where the source
-or frame ends: a \verb|\mekorbreak| in each language usually cures them. The PDFs go next to the
+line. After them all it lists things to check: missing characters, sources whose languages have
+different numbers of slide breaks, and slides whose text runs off the bottom, which a
+\verb|\mekorbreak| in each language usually cures. The line given is where the source or
+frame ends. The PDFs go next to the
 versions' files, and the auxiliary files (\texttt{.aux}, \texttt{.log} and the like) in a folder
 called \texttt{build}, which can be deleted at any time. With \texttt{--clean} the script deletes
 the auxiliary files of the versions that built.
@@ -456,6 +463,9 @@ For great is His steadfast love toward us...
 \end{mekorlang}
 \end{mekor}
 \end{Verbatim}
+
+Each language needs the same number of breaks, or none, which keeps it on every slide; \LaTeX\
+warns if they differ, or if a break has no text after it.
 
 \cs{mekorbreak*} splits without the ellipses, where nothing is cut, for example where a
 question ends and its answer begins.
@@ -550,6 +560,7 @@ Verse numbers stay in place in every version. Its manual, \texttt{teudot-doc.pdf
 \item[\cs{hdot}, \cs{Hdot}] \hdot\ and \Hdot, for transliteration (\Hdot anukah).
 \item[\cs{sectionsymbol}] \sectionsymbol.
 \item[\cs{LORD}] \LORD, the name of God as English Bibles print it, in small capitals made from the current font, so that it works in bold and on slides too.
+\item[\cs{YHWH}] \YHWH, for translations that print the Tetragrammaton, made in the same way.
 \item[\env{boxedtext}] text in a box, on handouts and slides.
 \end{description}
 
