@@ -101,14 +101,15 @@ buildshiur_errors() {
 		echo "FAIL buildshiur, errors: exit $status"$'\n'"$report"
 	fi
 }
-# slide 2 too full, a damaged .aux in build/ and another next to the wrapper; then --clean
+# slide 2 too full, a source with breaks that don't match, a damaged .aux in build/ and another next to the wrapper; then --clean
 buildshiur_deck() {
 	local status=0 report dir=$out/starter/deck
-	sed -i 's/^\\maketitle$/&\n\\begin{frame}\\rule{1pt}{1.2\\textheight}\\end{frame}/' "$dir/starter_body.tex"
+	sed -i 's/^\\maketitle$/&\n\\begin{frame}\\rule{1pt}{1.2\\textheight}\\end{frame}\n\\begin{mekor}\\begin{mekorlang}{hebrew}{א}א \\mekorbreak ב \\mekorbreak ג\\end{mekorlang}\\begin{mekorlang}{english}{A}a \\mekorbreak b\\end{mekorlang}\\end{mekor}/' "$dir/starter_body.tex"
 	mkdir "$dir/build"
 	printf '\\relax\n\\@writef' | tee "$dir/build/starter_beamer.aux" >"$dir/starter_beamer.aux"
 	report=$(build --clean "$dir") || status=$?
-	if ((status == 0)) && grep -q 'started afresh' <<<"$report" &&
+	if ((status == 0)) && grep -q 'started afresh' <<<"$report" && grep -q '^WARNING: 2 things' <<<"$report" &&
+		grep -q '^  starter_beamer: source 1 (ends at line [0-9]*) has 2 slide breaks in Hebrew but 1 in English$' <<<"$report" &&
 		[[ $(grep 'too full' <<<"$report") = *'slide 2 is'*'(ends at line '* ]] && [[ ! -e $dir/build ]]; then
 		echo "ok scripts/buildshiur, deck"
 	else
