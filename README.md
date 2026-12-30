@@ -133,8 +133,10 @@ at the top of the body, before `\begin{document}`, so they are set once for ever
 `scripts/newshiur --help` lists its options.
 
 `scripts/buildshiur [FOLDER]` then compiles every version at once, each as many times as it
-needs, and prints `ok` or the first error, with its file and line, for each. `--clean` deletes
-the auxiliary files afterwards. Both scripts run on Linux and macOS, and on Windows in Git Bash
+needs, and prints `ok` or the first error, with its file and line, for each. It also lists the
+slides whose text runs off the bottom. The PDFs go next to the versions' files, and the auxiliary
+files (`.aux`, `.log` and so on) in a folder called `build`, which can be deleted at any time;
+`--clean` deletes them afterwards. Both scripts run on Linux and macOS, and on Windows in Git Bash
 or WSL.
 
 ```sh

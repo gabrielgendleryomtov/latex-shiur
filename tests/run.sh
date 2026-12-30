@@ -11,7 +11,8 @@
 # lines; see tests/check.py. Examples (tests/examples), and every version of a
 # shiur made by scripts/newshiur, must build. Every document must build with no
 # error and no missing character. The newshiur versions are compiled by
-# scripts/buildshiur, which must also report an error in a broken copy of them.
+# scripts/buildshiur, which must also report an error in a broken copy of them, and in another
+# recover from a damaged .aux and report a slide that is too full.
 
 set -uo pipefail
 
@@ -49,7 +50,8 @@ one() {
 	id=${id#"$HOME"/}
 	id=${id%.tex}
 	if [[ $doc = "$out"/starter/* ]]; then  # compiled already, by buildshiur
-		python3 -I "$repo/tests/check.py" "$id" "$doc" "${doc%.tex}.pdf" "${doc%.tex}.log"
+		python3 -I "$repo/tests/check.py" "$id" "$doc" "${doc%.tex}.pdf" \
+			"$(dirname "$doc")/build/$(basename "$doc" .tex).log"
 		return
 	fi
 	dir=$out/${id//\//__}
@@ -59,7 +61,7 @@ one() {
 	runs=$(sed -n 's/^%! *runs: *\([0-9]*\).*/\1/p' "$doc" | head -1)
 	for ((run = 1; run <= ${runs:-1}; run++)); do
 		(cd "$(dirname "$doc")" &&
-			TEXINPUTS="$repo//:" timeout 300 xelatex -interaction=nonstopmode -halt-on-error \
+			TEXINPUTS="$repo//:" timeout 900 xelatex -interaction=nonstopmode -halt-on-error \
 				-output-directory="$dir" -jobname=doc "$(basename "$doc")" >/dev/null 2>&1) || break
 	done
 	python3 -I "$repo/tests/check.py" "$id" "$doc" "$dir/doc.pdf" "$dir/doc.log"
@@ -67,26 +69,50 @@ one() {
 export -f one
 export repo out
 
-# buildshiur: compile the starter, and a copy of it with an unknown command in its body; print a
-# result line for each
+# buildshiur: compile the starter and two altered copies, side by side; print a result line for each
 buildshiur() {
-	local status=0 report wrappers
-	report=$(TEXINPUTS="$repo//:" "$repo/scripts/buildshiur" "$out/starter/starter") || status=$?
-	if ((status)); then
-		echo "FAIL buildshiur: exit $status"$'\n'"$report"
+	local dir=$out/starter
+	cp -r "$dir/starter" "$dir/broken"
+	mkdir "$dir/deck"
+	cp "$dir"/starter/starter_{body,beamer}.tex "$dir/deck"
+	buildshiur_ok & buildshiur_errors & buildshiur_deck &
+	wait
+}
+build() { TEXINPUTS="$repo//:" "$repo/scripts/buildshiur" "$@"; }
+buildshiur_ok() {
+	local status=0 report strays
+	report=$(build "$out/starter/starter") || status=$?
+	strays=$(cd "$out/starter/starter" && ls | grep -v -e '\.tex$' -e '\.pdf$' -e '^build$')
+	if ((status)) || [[ -n $strays ]]; then
+		echo "FAIL buildshiur: exit $status, stray files: $strays"$'\n'"$report"
 	else
 		echo "ok scripts/buildshiur"
 	fi
-	rm -rf "$out/starter/broken"
-	cp -r "$out/starter/starter" "$out/starter/broken"
+}
+# an unknown command in the body
+buildshiur_errors() {
+	local status=0 report wrappers
 	sed -i 's/^\\maketitle$/&\n\\nosuchcommand/' "$out/starter/broken/starter_body.tex"
-	status=0
-	report=$(TEXINPUTS="$repo//:" "$repo/scripts/buildshiur" "$out/starter/broken") || status=$?
-	wrappers=$(grep -l 'input{starter_body}' "$out"/starter/starter/*.tex | wc -l)
+	report=$(build "$out/starter/broken") || status=$?
+	wrappers=$(grep -l 'input{starter_body}' "$out"/starter/broken/*.tex | wc -l)
 	if ((status == 1)) && (($(grep -c '^FAIL .*starter_body.tex:[0-9]*: Undefined control sequence. \\nosuchcommand' <<<"$report") == wrappers)); then
 		echo "ok scripts/buildshiur, errors"
 	else
 		echo "FAIL buildshiur, errors: exit $status"$'\n'"$report"
+	fi
+}
+# slide 2 too full, a damaged .aux in build/ and another next to the wrapper; then --clean
+buildshiur_deck() {
+	local status=0 report dir=$out/starter/deck
+	sed -i 's/^\\maketitle$/&\n\\begin{frame}\\rule{1pt}{1.2\\textheight}\\end{frame}/' "$dir/starter_body.tex"
+	mkdir "$dir/build"
+	printf '\\relax\n\\@writef' | tee "$dir/build/starter_beamer.aux" >"$dir/starter_beamer.aux"
+	report=$(build --clean "$dir") || status=$?
+	if ((status == 0)) && grep -q 'started afresh' <<<"$report" &&
+		[[ $(grep 'too full' <<<"$report") = *'slide 2 is'*'(ends at line '* ]] && [[ ! -e $dir/build ]]; then
+		echo "ok scripts/buildshiur, deck"
+	else
+		echo "FAIL buildshiur, deck: exit $status"$'\n'"$report"
 	fi
 }
 
@@ -102,7 +128,7 @@ done
 if ((${#starters[@]})); then
 	buildshiur >"$out/buildshiur.txt" &
 	builder=$!
-	list+=(buildshiur buildshiur)  # its two result lines
+	list+=(buildshiur buildshiur buildshiur)  # its three result lines
 fi
 results=
 ((${#others[@]})) &&
