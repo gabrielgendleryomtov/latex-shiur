@@ -1,0 +1,39 @@
+% A subtitle starting with + is added to the author from the heading's work, or
+% stands alone if there is none; {+} is a plus sign.
+\documentclass{article}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\declareauthor{sperling}{הר׳ אברהם}{R. Avraham}
+\declaresefer[author=sperling]{taamei}{טעמי המנהגים}{Ta’amei haMinhagim}{ #N}
+\begin{document}
+\begin{mekor}[\sefer{taamei}{5}]
+\begin{mekorlang}[+תומלל מהקלטה]{hebrew}
+טעם
+\end{mekorlang}
+\begin{mekorlang}[+ Adapted from \textit{Sefaria}]{english}
+First.
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[\bavli{shabbat}{2a}]
+\begin{mekorlang}[+Adapted]{english}
+Second.
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[\sefer{taamei}{6}]
+\begin{mekorlang}[+]{english}
+Third.
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[\sefer{taamei}{7}]
+\begin{mekorlang}[{+}1 page]{english}
+Fourth.
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: הר׳ אברהם
+%! expect: תומלל מהקלטה
+%! expect: 5R. Avraham. Adapted from SefariaFirst.
+%! expect: 2aAdaptedSecond.
+%! expect: 6R. AvrahamThird.
+%! expect: 7+1 pageFourth.

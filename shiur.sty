@@ -504,6 +504,29 @@
 	\newcommand{\shiur@parts}[1]{\shiur@teudot{true}{#1}}
 }
 
+% A subtitle that starts with + is added to the author that the heading's work
+% gives, after a comma in Hebrew and a full stop in other languages; without an
+% author it stands alone. #1 subtitle
+\ExplSyntaxOn
+\cs_new_protected:Npn \shiur@subtitle #1
+	{
+		\tl_if_head_eq_charcode:nNTF {#1} +
+			{ \exp_args:No \__shiur_addition:n { \use_none:n #1 } }
+			{#1}
+	}
+\cs_new_protected:Npn \__shiur_addition:n #1
+	{
+		\mareimekomot@ifattribution
+			{
+				\mareimekomot@attribution
+				\tl_if_blank:nF {#1}
+					{ \str_if_eq:VnTF \languagename { hebrew } { , } { . } \c_space_tl }
+			}
+			{ }
+		\tl_trim_spaces:n {#1}
+	}
+\ExplSyntaxOff
+
 % #1 number, #2 subtitle, #3 title, #4 text. \shiur@bodyfont sets the text's
 % font; the heading stays in the language's main font. Without a subtitle, a
 % title that refers to a work with a declared author gives the author. The
@@ -519,7 +542,7 @@
 	\ifstrempty{#2}
 		{\mareimekomot@ifattribution
 			{\newline{\shiur@subtitlefont\textit{\mareimekomot@attribution}}}{}}
-		{\newline{\shiur@subtitlefont\textit{#2}}}%
+		{\newline{\shiur@subtitlefont\textit{\shiur@subtitle{#2}}}}%
 	\par}\nobreak\vspace{0.5em}\@afterheading\noindent
 	{\shiur@bodyfont\shiur@withpunct{\shiur@role}{\shiur@parts}{#4}\par}\vspace{1em}%
 }
