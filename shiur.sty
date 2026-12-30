@@ -423,12 +423,13 @@
 % #1 the text after a break
 \cs_new_protected:Npn \shiur@countbreak #1
 	{
-		\regex_match:nnTF { \A \c{relax}? \*? (?: \s | \c{par} )* \Z } {#1}
+		% (matching a long text is slow, so not on every slide)
+		\__shiur_firstslide:T
 			{
-				\__shiur_firstslide:T
+				\regex_match:nnTF { \A \c{relax}? \*? (?: \s | \c{par} )* \Z } {#1}
 					{ \shiur@breakwarning { a~slide~break~in~\shiur@langname\space with~no~text~after~it } }
+					{ \int_gincr:N \g__shiur_breaks_int }
 			}
-			{ \int_gincr:N \g__shiur_breaks_int }
 	}
 \cs_new_protected:Npn \shiur@resetbreaks { \int_gzero:N \g__shiur_breaks_int }
 \cs_new_protected:Npn \shiur@notebreaks
