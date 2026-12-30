@@ -974,8 +974,11 @@
 % The name of God as English Bibles print it. Not \textsc{Lord}: many fonts have
 % no small caps (beamer's sans has none, and Latin Modern none in bold), and then it would
 % come out as Lord. So the small capitals are capitals of the font in use.
-\ProvideDocumentCommand \LORD { }
-	{L{\fontsize{\dimexpr 0.8\dimexpr\f@size pt\relax\relax}{\baselineskip}\selectfont ORD}}
+\newcommand{\shiur@smallcapitals}[1]
+	{{\fontsize{\dimexpr 0.8\dimexpr\f@size pt\relax\relax}{\baselineskip}\selectfont #1}}
+\ProvideDocumentCommand \LORD { } {L\shiur@smallcapitals{ORD}}
+% The Tetragrammaton in English letters, for translations that print the name.
+\ProvideDocumentCommand \YHWH { } {Y\shiur@smallcapitals{HWH}}
 
 \RequirePackage{hyperref}
-\pdfstringdefDisableCommands{\def\LORD{LORD}\let\shem\@gobbletwo}
+\pdfstringdefDisableCommands{\def\LORD{LORD}\def\YHWH{YHWH}\let\shem\@gobbletwo}
