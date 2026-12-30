@@ -319,7 +319,7 @@
 	% #1 body
 	\newcommand{\shiur@frame}[1]{%
 		\frame{\setcounter{shiur@parts}{1}\global\shiur@hashebrewfalse
-			\mareimekomot@startunit#1\mareimekomot@endunit}%
+			\shiur@startbreaks\mareimekomot@startunit#1\mareimekomot@endunit\shiur@checkbreaks}%
 	}
 	\NewDocumentEnvironment{mekor}{o +b}
 		{\refstepcounter{mekor}\shiur@setmekortitle{#1}\shiur@frame{#2}\vspace{0.5em}}{}
@@ -399,6 +399,75 @@
 		\regex_match:nnTF { \A \* } {#1} { \use_i:nn } { \use_ii:nn }
 	}
 \ExplSyntaxOff
+% Slide k shows part k of each mekorlang, so the languages of a mekor need the
+% same number of breaks; one with none stays on every slide. On a frame's first
+% slide each mekorlang notes its breaks, and the end of the frame compares them.
+% buildshiur reads these warnings ("Source ... has ...") from the log.
+\ExplSyntaxOn
+\seq_new:N \g__shiur_breaks_seq
+\seq_new:N \l__shiur_breaks_seq
+\int_new:N \g__shiur_breaks_int
+\bool_new:N \g__shiur_breaks_bool
+\tl_new:N \shiur@langname
+\cs_new_protected:Npn \shiur@startbreaks
+	{ \seq_gclear:N \g__shiur_breaks_seq }
+\cs_new_protected:Npn \__shiur_firstslide:T #1
+	{ \int_compare:nNnT \beamer@slideinframe = 1 {#1} }
+% #1 the language of a mekorlang, whose name goes in the warnings
+\cs_new_protected:Npn \shiur@setlangname #1
+	{
+		\shiur@ifhebrew {#1}
+			{ \tl_set:Nn \shiur@langname { Hebrew } }
+			{ \tl_set:Ne \shiur@langname { \text_titlecase_first:n {#1} } }
+	}
+% #1 the text after a break
+\cs_new_protected:Npn \shiur@countbreak #1
+	{
+		\regex_match:nnTF { \A \c{relax}? \*? (?: \s | \c{par} )* \Z } {#1}
+			{
+				\__shiur_firstslide:T
+					{ \shiur@breakwarning { a~slide~break~in~\shiur@langname\space with~no~text~after~it } }
+			}
+			{ \int_gincr:N \g__shiur_breaks_int }
+	}
+\cs_new_protected:Npn \shiur@resetbreaks { \int_gzero:N \g__shiur_breaks_int }
+\cs_new_protected:Npn \shiur@notebreaks
+	{
+		\int_compare:nNnT \g__shiur_breaks_int > 0
+			{
+				\seq_gput_right:Ne \g__shiur_breaks_seq
+					{ { \int_use:N \g__shiur_breaks_int } { \shiur@langname } }
+			}
+	}
+\cs_new_protected:Npn \shiur@checkbreaks
+	{
+		\__shiur_firstslide:T
+			{
+				\bool_gset_false:N \g__shiur_breaks_bool
+				\seq_clear:N \l__shiur_breaks_seq
+				\seq_map_indexed_inline:Nn \g__shiur_breaks_seq
+					{ \__shiur_compare_breaks:nnn {##1} ##2 }
+				\bool_if:NT \g__shiur_breaks_bool
+					{ \shiur@breakwarning { \seq_use:Nnnn \l__shiur_breaks_seq { ~but~ } { ,~ } { ~but~ } } }
+			}
+	}
+% #1 position, #2 number of breaks, #3 language
+\cs_new_protected:Npn \__shiur_compare_breaks:nnn #1 #2 #3
+	{
+		\int_compare:nNnTF {#1} = 1
+			{
+				\int_gset:Nn \g__shiur_breaks_int {#2}
+				\seq_put_right:Ne \l__shiur_breaks_seq
+					{ #2~slide~break \int_compare:nNnF {#2} = 1 { s } ~in~#3 }
+			}
+			{
+				\int_compare:nNnF {#2} = \g__shiur_breaks_int { \bool_gset_true:N \g__shiur_breaks_bool }
+				\seq_put_right:Nn \l__shiur_breaks_seq { #2~in~#3 }
+			}
+	}
+\cs_new_protected:Npn \shiur@breakwarning #1
+	{ \PackageWarning { shiur } { Source~\themekor \space has~#1 } }
+\ExplSyntaxOff
 \ifbool{shiur@beamer}{
 	\newcounter{shiur@part}
 	% whether the break before the current part is marked with an ellipsis
@@ -407,13 +476,16 @@
 	\newcommand{\shiur@parts}[1]{%
 		\setcounter{shiur@part}{0}%
 		\shiur@midbreakfalse
+		\shiur@resetbreaks
 		\shiur@nextpart\relax#1\mekorbreak\shiur@stop
+		\shiur@notebreaks
 	}
 	% #1 this part, #2 the parts after it (the \relax keeps braces around a part)
 	\long\def\shiur@nextpart#1\mekorbreak#2\shiur@stop{%
 		\stepcounter{shiur@part}%
 		\ifnumgreater{\value{shiur@part}}{\value{shiur@parts}}
 			{\setcounter{shiur@parts}{\value{shiur@part}}}{}%
+		\ifnumgreater{\value{shiur@part}}{1}{\shiur@countbreak{#1}}{}%
 		\edef\shiur@before{\ifshiur@midbreak\noexpand\shiur@ellipsis\fi}%
 		\ifblank{#2}{\def\shiur@partfinal{true}}{\def\shiur@partfinal{false}}%
 		\ifblank{#2}
@@ -456,6 +528,7 @@
 % follow {language} directly, it takes the mekor's heading
 \NewDocumentEnvironment{mekorlang}{O{} m !g +b}{%
 	\shiur@resetverses
+	\shiur@setlangname{#2}%
 	\shiur@ifhebrew{#2}
 		{\global\shiur@hashebrewtrue
 		\def\shiur@role{#2}%

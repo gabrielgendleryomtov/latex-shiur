@@ -1,0 +1,47 @@
+% The languages of a source need the same number of slide breaks, unless one has
+% none; a break with nothing after it is reported, and isn't counted. Each is
+% warned of once, however many slides the source takes.
+\documentclass{beamer}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{mekor}
+\begin{mekorlang}{hebrew}{א}
+א \mekorbreak ב \mekorbreak* ג
+\end{mekorlang}
+\begin{mekorlang}{english}{A}
+a \mekorbreak b
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}
+\begin{mekorlang}{mikra}{א}
+א \mekorbreak ב
+\end{mekorlang}
+\begin{mekorlang}{english}{A}
+a \mekorbreak b \mekorbreak*
+
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}
+\begin{mekorlang}{hebrew}{א}
+א \mekorbreak ב \mekorbreak ג
+\end{mekorlang}
+\begin{mekorlang}{english}{A}
+all
+\end{mekorlang}
+\end{mekor}
+\begin{mekor*}
+\begin{mekorlang}{hebrew}{א}
+א \mekorbreak* ב
+\end{mekorlang}
+\begin{mekorlang}{english}{A}
+a \mekorbreak b
+\end{mekorlang}
+\end{mekor*}
+\end{document}
+
+%! pages: 11
+%! log: Source 1 has 2 slide breaks in Hebrew but 1 in English on input line 15.
+%! log: Source 2 has a slide break in English with no text after it
+%! not log: Source 2 has 1
+%! not log: Source 3
