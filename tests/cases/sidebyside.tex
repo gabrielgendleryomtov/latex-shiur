@@ -1,0 +1,44 @@
+% sidebyside on a handout: nothing gets lost from the columns (footnotes, notes), over
+% pages too, and a text without a translation is set by itself.
+\documentclass{article}
+\usepackage[sidebyside, maggidshiur]{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\newcommand{\many}[1]{#1 #1 #1 #1 #1 #1 #1 #1 #1 #1 #1 #1 #1 #1 #1 #1 #1 #1 #1 #1 }
+\begin{document}
+\begin{mekor}[\tanach{genesis}{28:10}]
+\begin{mekorlang}{hebrew}
+אלף\footnote{הערה} בית\begin{hearah}INSIDE\end{hearah}
+\end{mekorlang}
+\begin{hearah}BETWEEN\end{hearah}
+\begin{mekorlang}{english}
+Alpha\footnote{English note} beta
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[Alone]
+\begin{mekorlang}{hebrew}
+לבד
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[Long]
+\begin{mekorlang}{hebrew}
+\many{\many{מילה}} סוף
+\end{mekorlang}
+\begin{mekorlang}{english}
+\many{\many{some words}} LASTWORD
+\end{mekorlang}
+\end{mekor}
+\begin{mekorlang}{hebrew}{Outside}
+אחרון
+\end{mekorlang}
+\end{document}
+
+%! pages: 2
+%! page 1: Genesis 28:10
+%! page 1: Alpha
+%! page 1: English note
+%! page 1: הערה
+%! page 1: INSIDE
+%! page 1: BETWEEN
+%! page 1: לבד
+%! page 2: LASTWORD
+%! page 2: אחרון

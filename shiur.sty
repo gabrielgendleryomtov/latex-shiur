@@ -37,6 +37,9 @@
 % slidenotes=screen or slidenotes=paper, with deck=NAME, makes a document of the slides
 % of NAME.pdf and their notes (see "Notes for slides").
 \newcommand{\shiur@slidenotes}{}
+% sidebyside puts each Hebrew text and its translation in two columns: everywhere, or
+% with sidebyside=slides or sidebyside=handouts in one of the two.
+\newcommand{\shiur@sidebyside}{off}
 \newcommand{\shiur@deck}{}
 \DeclareKeys[shiur]{
 	maggidshiur .if = shiur@maggidshiur,
@@ -48,6 +51,8 @@
 	attribution .code = \def\shiur@attribution{attribution=#1},
 	slidenotes .code = \def\shiur@slidenotes{#1},
 	deck .code = \def\shiur@deck{#1},
+	sidebyside .code = \def\shiur@sidebyside{#1},
+	sidebyside .default:n = all,
 }
 \ProcessKeyOptions[shiur]
 
@@ -76,6 +81,18 @@
 	\let\shiur@itemize\itemize
 	\let\shiur@description\@@description
 	\let\shiur@ps@empty\ps@empty
+	% and its own footnotes, for both directions, which one of its files for beamer
+	% replaces with a slide's
+	\newcommand{\shiur@footnotes}[1]{%
+		\@for\shiur@temp:=footnote,RTLfootnote,LTRfootnote,beamerx@\string\footnote,%
+			@footnotetext,@RTLfootnotetext,@LTRfootnotetext,%
+			@mpfootnotetext,@mpRTLfootnotetext,@mpLTRfootnotetext\do{#1}}
+	\AddToHook{file/beamerbaseframecomponents-xetex-bidi.def/before}{%
+		\shiur@footnotes{\ifcsname\shiur@temp\endcsname
+			\global\csletcs{shiur@keep@\shiur@temp}{\shiur@temp}\fi}}
+	\AddToHook{file/beamerbaseframecomponents-xetex-bidi.def/after}{%
+		\shiur@footnotes{\ifcsname shiur@keep@\shiur@temp\endcsname
+			\global\csletcs{\shiur@temp}{shiur@keep@\shiur@temp}\fi}}
 \fi
 \RequirePackage{polyglossia}
 \RequirePackage{changepage}
@@ -124,6 +141,9 @@
 %                         ***************
 
 \setmainlanguage[variant=british]{english}
+% before Hebrew: when bidi, which it loads, is there first, any \footnote sends TeX
+% into a loop
+\RequirePackage{hyperref}
 \setotherlanguage{hebrew}
 \ifshiur@beamerarticle
 	\let\itemize\shiur@itemize
@@ -438,7 +458,7 @@
 	\newcommand{\shiur@frame}[1]{\shiur@startgroup\shiur@steps{\shiur@oneframe{#1}}\shiur@endgroup}
 	\newcommand{\shiur@oneframe}[1]{%
 		\frame{\setcounter{shiur@parts}{1}\global\shiur@hashebrewfalse
-			\shiur@startbreaks\mareimekomot@startunit#1\mareimekomot@endunit\shiur@checkbreaks}%
+			\shiur@startbreaks\mareimekomot@startunit#1\shiur@flushpair\mareimekomot@endunit\shiur@checkbreaks}%
 	}
 	\NewDocumentEnvironment{mekor}{o +b}
 		{\refstepcounter{mekor}\shiur@forgetauthors\shiur@setmekortitle{#1}\shiur@frame{#2}\vspace{0.5em}}{}
@@ -448,10 +468,10 @@
 	\NewDocumentEnvironment{mekor}{o}
 		{\refstepcounter{mekor}\shiur@setmekortitle{#1}\global\shiur@hashebrewfalse
 			\shiur@startbreaks\mareimekomot@startunit}
-		{\shiur@givenotes\mareimekomot@endunit\vspace{0.5em}}
+		{\shiur@flushpair\shiur@givenotes\mareimekomot@endunit\vspace{0.5em}}
 	\NewDocumentEnvironment{mekor*}{o}
 		{\shiur@setmekortitle{#1}\global\shiur@hashebrewfalse\shiur@startbreaks\mareimekomot@startunit}
-		{\shiur@givenotes\mareimekomot@endunit\vspace{0.5em}}
+		{\shiur@flushpair\shiur@givenotes\mareimekomot@endunit\vspace{0.5em}}
 }
 
 % How the heading of a mekorlang differs between articles and beamer: the
@@ -942,20 +962,266 @@
 \newcommand{\shiur@role}{hebrew}
 \newcommand{\shiur@mekorlang}[4]{%
 	\shiur@ifnew{\shiur@checkshem{#4}}%
-	\shiur@ifheading{%
-		{\interlinepenalty\@M\clubpenalty\@M\widowpenalty\@M
-		\noindent\textbf{\shiur@number{#1.\hspace{1em}}}%
-		\mareimekomot@clearattribution\shiur@heading{#2}{#3}%
-		\par}\nobreak\vspace{\shiur@ifcolumns{0.2em}{0.5em}}}%
-	\@afterheading\shiur@startbody
-	{\shiur@bodyfont\shiur@withpunct{\shiur@role}{\shiur@parts}{#4}\par}\vspace{\shiur@ifcolumns{0.3em}{1em}}%
+	\shiur@ifpairing
+		{\shiur@column{head}{\shiur@langhead{#1}{#2}{#3}}%
+		\shiur@column{text}{\shiur@langtext{#4}}}%
+		{\shiur@ifheading{\shiur@langhead{#1}{#2}{#3}\nobreak\vspace{\shiur@ifcolumns{0.2em}{0.5em}}}%
+		\@afterheading\shiur@langtext{#4}\vspace{\shiur@ifcolumns{0.3em}{1em}}}%
 }
+\newcommand{\shiur@langhead}[3]{%
+	{\interlinepenalty\@M\clubpenalty\@M\widowpenalty\@M
+	\noindent\textbf{\shiur@number{#1.\hspace{1em}}}%
+	\mareimekomot@clearattribution\shiur@heading{#2}{#3}%
+	\par}%
+}
+\newcommand{\shiur@langtext}[1]{%
+	\shiur@startbody
+	{\shiur@bodyfont\shiur@withpunct{\shiur@role}{\shiur@parts}{#1}\par}%
+}
+
+% Side by side: a Hebrew mekorlang waits for the next one. If that is its translation,
+% the two are set in columns, the Hebrew on the right, with their headings level and
+% their texts level; if anything else comes first, it is set by itself after all.
+\ExplSyntaxOn
+\bool_new:N \l__shiur_sidebyside_bool
+\bool_new:N \l__shiur_pairing_bool
+\tl_new:N \g__shiur_pending_tl
+\tl_new:N \l__shiur_side_tl
+\dim_new:N \l__shiur_right_dim
+\dim_new:N \l__shiur_left_dim
+\dim_new:N \l__shiur_room_dim
+\box_new:N \g__shiur_right_head_box
+\box_new:N \g__shiur_right_text_box
+\box_new:N \g__shiur_left_head_box
+\box_new:N \g__shiur_left_text_box
+\msg_new:nnn { shiur } { sidebyside }
+	{ sidebyside~takes~all,~slides,~handouts~or~off,~not~`#1'. }
+\str_case:VnF \shiur@sidebyside
+	{
+		{ all } { \bool_set_true:N \l__shiur_sidebyside_bool }
+		{ slides } { \bool_set:Nn \l__shiur_sidebyside_bool { \legacy_if_p:n { shiur@beamer } } }
+		{ handouts } { \bool_set:Nn \l__shiur_sidebyside_bool { ! \legacy_if_p:n { shiur@beamer } } }
+		{ off } { }
+	}
+	{ \msg_error:nnV { shiur } { sidebyside } \shiur@sidebyside }
+% in a mekor, for that source; in the preamble, for all
+\NewDocumentCommand \sidebyside { } { \bool_set_true:N \l__shiur_sidebyside_bool }
+\NewDocumentCommand \nosidebyside { } { \bool_set_false:N \l__shiur_sidebyside_bool }
+\cs_new_protected:Npn \shiur@ifpairing { \bool_if:NTF \l__shiur_pairing_bool }
+% (large print is too wide for columns, and teudot's compare= has its own)
+\prg_new_conditional:Npnn \__shiur_if_sidebyside: { TF }
+	{
+		\bool_lazy_all:nTF
+			{
+				{ \l__shiur_sidebyside_bool }
+				{ \bool_lazy_or_p:nn { \legacy_if_p:n { shiur@beamer } } { \tl_if_empty_p:N \shiur@printsize } }
+				{
+					\bool_lazy_or_p:nn
+						{ ! \cs_if_exist_p:N \teudot@ifselecting }
+						{ \seq_if_empty_p:c { l__teudot_columns_seq } }
+				}
+			}
+			{ \prg_return_true: } { \prg_return_false: }
+	}
+% #1 language, #2 the arguments of the mekorlang, #3 what sets it by itself
+\cs_new_protected:Npn \shiur@ifpair #1 #2 #3
+	{
+		\__shiur_if_sidebyside:TF
+			{
+				\shiur@ifhebrew {#1}
+					{
+						\shiur@flushpair
+						\__shiur_watch_paragraphs:
+						\tl_gset:Nn \g__shiur_pending_tl {#2}
+					}
+					{
+						\bool_lazy_or:nnTF
+							{ \tl_if_empty_p:N \g__shiur_pending_tl }
+							{ ! \legacy_if_p:n { shiur@translations } }
+							{ \shiur@flushpair #3 }
+							{ \__shiur_set_pair:n {#2} }
+					}
+			}
+			{ \shiur@flushpair #3 }
+	}
+\cs_new_protected:Npn \shiur@flushpair
+	{
+		\tl_if_empty:NF \g__shiur_pending_tl
+			{
+				\tl_set_eq:NN \l__shiur_side_tl \g__shiur_pending_tl
+				\tl_gclear:N \g__shiur_pending_tl
+				\group_begin: \exp_after:wN \shiur@putlang \l__shiur_side_tl \group_end:
+			}
+	}
+% text of the mekor's own between the two comes after the Hebrew
+\bool_new:N \g__shiur_watching_bool
+\cs_new_protected:Npn \__shiur_watch_paragraphs:
+	{
+		\bool_if:NF \g__shiur_watching_bool
+			{
+				\bool_gset_true:N \g__shiur_watching_bool
+				\AddToHook { para/before } { \shiur@flushpair }
+			}
+	}
+\AddToHook { enddocument } { \shiur@flushpair }
+\cs_new_protected:Npn \shiur@ifpending { \tl_if_empty:NTF \g__shiur_pending_tl { \use_ii:nn } { \use_i:nn } }
+% #1 the arguments of the translation
+\cs_new_protected:Npn \__shiur_set_pair:n #1
+	{
+		\par
+		\group_begin:
+		\bool_set_true:N \l__shiur_pairing_bool
+		\tl_set_eq:NN \l__shiur_side_tl \g__shiur_pending_tl
+		\tl_gclear:N \g__shiur_pending_tl
+		% Hebrew is shorter than its translation: at equal widths, about half as long
+		\dim_set:Nn \l__shiur_right_dim { ( \linewidth - 1.5em ) * 2 / 5 }
+		\dim_set:Nn \l__shiur_left_dim { \linewidth - 1.5em - \l__shiur_right_dim }
+		\group_begin: \exp_after:wN \shiur@putlang \l__shiur_side_tl \group_end:
+		\group_begin: \shiur@putlang #1 \group_end:
+		\__shiur_put_pair:
+		\__shiur_put_footnotes:
+		\group_end:
+		\vspace { 1em }
+	}
+% #1 head or text, #2 what goes in it
+\cs_new_protected:Npn \shiur@column #1 #2
+	{
+		\vbox_gset:cn
+			{ g__shiur_ \str_if_eq:VnTF \languagename { hebrew } { right } { left } _#1_box }
+			{
+				\dim_set_eq:Nc \hsize
+					{ l__shiur_ \str_if_eq:VnTF \languagename { hebrew } { right } { left } _dim }
+				\dim_set_eq:NN \linewidth \hsize
+				\dim_set_eq:NN \columnwidth \hsize
+				\dim_set_eq:NN \textwidth \hsize
+				\dim_set:Nn \emergencystretch { 3em }
+				\legacy_if:nTF { shiur@beamer }
+					{
+						\small
+						\str_if_eq:VnTF \languagename { hebrew } { \raggedleft } { \raggedright }
+					}
+					{ \cs_set_eq:NN \@footnotetext \__shiur_wait_footnote:n }
+				#2
+			}
+	}
+% An article's footnotes don't get out of a box, so they wait until the columns are set.
+\tl_new:N \g__shiur_footnotes_tl
+\cs_new_protected:Npn \__shiur_wait_footnote:n #1
+	{
+		\tl_gput_right:Nx \g__shiur_footnotes_tl
+			{
+				\__shiur_put_footnote:nnnn { \languagename } { \exp_not:V \@thefnmark }
+					{ \cs_if_exist_use:N \Hy@footnote@currentHref } { \exp_not:n {#1} }
+			}
+	}
+\cs_new_protected:Npn \__shiur_put_footnotes:
+	{
+		\tl_if_empty:NF \g__shiur_footnotes_tl
+			{ \nobreak \g__shiur_footnotes_tl \tl_gclear:N \g__shiur_footnotes_tl }
+	}
+% #1 language, #2 mark, #3 hyperref's name for it, #4 text
+\cs_new_protected:Npn \__shiur_put_footnote:nnnn #1 #2 #3 #4
+	{
+		\group_begin:
+		\tl_set:Nn \@thefnmark {#2}
+		\tl_set:Nn \Hy@footnote@currentHref {#3}
+		\str_if_eq:nnTF {#1} { hebrew }
+			{ \begin{hebrew} \@footnotetext {#4} \end{hebrew} }
+			{ \@footnotetext {#4} }
+		\group_end:
+	}
+% #1 left column, #2 right column: level at their first lines
+\cs_new_protected:Npn \__shiur_side_row:NN #1 #2
+	{
+		\hbox_to_wd:nn { \linewidth }
+			{
+				\tex_beginL:D
+				\vbox_set_top:Nn \l_tmpa_box { \vbox_unpack_drop:N #1 } \__shiur_side_cell:N \l__shiur_left_dim
+				\hfil
+				\vbox_set_top:Nn \l_tmpa_box { \vbox_unpack_drop:N #2 } \__shiur_side_cell:N \l__shiur_right_dim
+				\tex_endL:D
+			}
+	}
+\cs_new_protected:Npn \__shiur_side_cell:N #1
+	{ \hbox_to_wd:nn { #1 } { \box_use_drop:N \l_tmpa_box \hss } }
+\box_new:N \l__shiur_side_box
+\box_new:N \l__shiur_left_box
+\box_new:N \l__shiur_right_box
+\cs_new_protected:Npn \__shiur_put_pair:
+	{
+		\hbox_set:Nn \l__shiur_side_box
+			{ \__shiur_side_row:NN \g__shiur_left_head_box \g__shiur_right_head_box }
+		\skip_zero:N \parskip
+		\dim_set:Nn \l__shiur_room_dim
+			{
+				\dim_max:nn
+					{ \box_ht_plus_dp:N \g__shiur_left_text_box } { \box_ht_plus_dp:N \g__shiur_right_text_box }
+				+ \box_ht_plus_dp:N \l__shiur_side_box + 1.5\baselineskip
+			}
+		\bool_lazy_or:nnTF
+			{ \legacy_if_p:n { shiur@beamer } } { \mode_if_inner_p: }
+			{ \__shiur_put_whole: }
+			{
+				% how much of the page is left
+				\penalty \c_zero_int
+				\dim_compare:nNnTF \l__shiur_room_dim > { \__shiur_page_room: }
+					{ \__shiur_put_split: } { \__shiur_put_whole: }
+			}
+	}
+\cs_new:Npn \__shiur_page_room:
+	{
+		\dim_compare:nNnTF \pagegoal = \maxdimen
+			{ \vsize } { \dim_eval:n { \pagegoal - \pagetotal } }
+	}
+\cs_new_protected:Npn \__shiur_put_whole:
+	{
+		\noindent \box_use_drop:N \l__shiur_side_box \par \nobreak
+		\skip_vertical:n { 0.5em }
+		\noindent \__shiur_side_row:NN \g__shiur_left_text_box \g__shiur_right_text_box \par
+	}
+% over two pages or more, both columns are cut at the foot of each
+\cs_new_protected:Npn \__shiur_put_split:
+	{
+		\dim_compare:nNnT
+			{ \box_ht_plus_dp:N \l__shiur_side_box + 5\baselineskip } > { \__shiur_page_room: }
+			{ \newpage }
+		\dim_set:Nn \l__shiur_room_dim
+			{ \__shiur_page_room: - \box_ht_plus_dp:N \l__shiur_side_box - 1.5\baselineskip }
+		\noindent \box_use_drop:N \l__shiur_side_box \par \nobreak
+		\skip_vertical:n { 0.5em }
+		\__shiur_split_columns:
+	}
+\cs_new_protected:Npn \__shiur_split_columns:
+	{
+		\skip_set:Nn \splittopskip { 0.7\baselineskip }
+		\dim_set_eq:NN \splitmaxdepth \maxdimen
+		\int_set_eq:NN \vbadness \c_max_int
+		\dim_set_eq:NN \vfuzz \maxdimen
+		\__shiur_split_column:NN \l__shiur_left_box \g__shiur_left_text_box
+		\__shiur_split_column:NN \l__shiur_right_box \g__shiur_right_text_box
+		\noindent \__shiur_side_row:NN \l__shiur_left_box \l__shiur_right_box \par
+		\bool_lazy_and:nnF
+			{ \box_if_empty_p:N \g__shiur_left_text_box } { \box_if_empty_p:N \g__shiur_right_text_box }
+			{
+				\newpage
+				\dim_set:Nn \l__shiur_room_dim { \vsize - \baselineskip }
+				\__shiur_split_columns:
+			}
+	}
+\cs_new_protected:Npn \__shiur_split_column:NN #1 #2
+	{
+		\dim_compare:nNnTF { \box_ht_plus_dp:N #2 } > \l__shiur_room_dim
+			{ \vbox_set_split_to_ht:NNn #1 #2 \l__shiur_room_dim }
+			{ \box_set_eq:NN #1 #2 \box_gclear:N #2 }
+	}
+\ExplSyntaxOff
 
 % \begin{mekorlang}[subtitle]{language}{title}; without a title, which must
 % follow {language} directly, it takes the mekor's heading
 % A hearah in the text is taken out first (see "Notes in the text").
 \NewDocumentEnvironment{mekorlang}{O{} m !g +b}
-	{\shiur@takenotes{\shiur@langblock{#1}{#2}{#3}}{#4}}{}
+	{\shiur@ifpair{#2}{{#1}{#2}{#3}{#4}}{\shiur@putlang{#1}{#2}{#3}{#4}}}{}
+\newcommand{\shiur@putlang}[4]{\shiur@takenotes{\shiur@langblock{#1}{#2}{#3}}{#4}}
 \newcommand{\shiur@langblock}[4]{%
 	\shiur@resetverses
 	\shiur@startlang{#4}%
@@ -964,7 +1230,7 @@
 		{\global\shiur@hashebrewtrue
 		\def\shiur@role{#2}%
 		\def\shiur@bodyfont{\shiur@rolefont{#2}\ifstrequal{#2}{mikra}{\shiur@ifnew{\shiur@checktrop{#4}}}{}}%
-		\begin{hebrew}\shiur@hebrewblock{\shiur@mekorlang{\hebrewnumeral{\themekor}}{#1}
+		\begin{hebrew}\shiur@ifpairing{\@firstofone}{\shiur@hebrewblock}{\shiur@mekorlang{\hebrewnumeral{\themekor}}{#1}
 			{\IfValueTF{#3}{#3}{\shiur@mekortitle}}{#4}}\end{hebrew}\par}
 		{\ifboolexpr{not bool{shiur@translations} and bool{shiur@hashebrew}}
 			{}
@@ -1327,16 +1593,17 @@
 % #1 language, #2 text
 \newcommand{\shiur@note}[2]{%
 	\ifbool{shiur@beamer}{\shiur@keepnote{#1}{#2}}{}%
-	\ifbool{shiur@maggidshiur}{%
-		\shiur@checkshem{#2}%
-		\shiur@ifhebrew{#1}
-			{\begin{hebrew}\def\shiur@role{#1}\begin{shiur@notebar}\shiur@rolefont{#1}\shiur@withpunct{#1}{\@firstofone}{#2}\end{shiur@notebar}\end{hebrew}}
-			{\begin{shiur@notebar}#2\end{shiur@notebar}}%
-	}{}%
+	\ifbool{shiur@maggidshiur}{\shiur@ifpending{\shiur@waitnote{#1}{#2}}{\shiur@putnote{#1}{#2}}}{}%
+}
+\newcommand{\shiur@putnote}[2]{%
+	\shiur@checkshem{#2}%
+	\shiur@ifhebrew{#1}
+		{\begin{hebrew}\def\shiur@role{#1}\begin{shiur@notebar}\shiur@rolefont{#1}\shiur@withpunct{#1}{\@firstofone}{#2}\end{shiur@notebar}\end{hebrew}}
+		{\begin{shiur@notebar}#2\end{shiur@notebar}}%
 }
 
 % \begin{hearah}[language]
-\NewDocumentEnvironment{hearah}{O{english} +b}{\shiur@givenotes\shiur@note{#1}{#2}}{}
+\NewDocumentEnvironment{hearah}{O{english} +b}{\shiur@ifpending{}{\shiur@givenotes}\shiur@note{#1}{#2}}{}
 
 % Notes in the text: a hearah inside a mekorlang, at the words it is about. Handouts print
 % these after the mekor, or before the next hearah outside the text; for slides, each is
@@ -1435,6 +1702,7 @@
 		\tl_gput_right:Ne \g__shiur_waiting_tl { \tl_trim_spaces:n {#2} }
 	}
 \cs_generate_variant:Nn \__shiur_wait_note:nn { VV }
+\cs_new_protected:Npn \shiur@waitnote { \__shiur_wait_note:nn }
 \cs_new_protected:Npn \shiur@queuenotes
 	{
 		\tl_if_empty:NF \g__shiur_waiting_tl
@@ -2290,5 +2558,4 @@
 % The Tetragrammaton in English letters, for translations that print the name.
 \ProvideDocumentCommand \YHWH { } {Y\shiur@smallcapitals{HWH}}
 
-\RequirePackage{hyperref}
 \pdfstringdefDisableCommands{\def\LORD{LORD}\def\YHWH{YHWH}\let\shem\@gobbletwo}

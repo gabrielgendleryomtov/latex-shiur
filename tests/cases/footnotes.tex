@@ -1,0 +1,19 @@
+% Footnotes in both languages: bidi loaded before hyperref sends them into a loop, and
+% under beamerarticle it puts a slide's in their place.
+\documentclass{article}
+\usepackage{beamerarticle}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{mekor}[Heading]
+\begin{mekorlang}{hebrew}
+ראשון\footnote{הערה}
+\end{mekorlang}
+\begin{mekorlang}{english}
+First\footnote{English note}
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: English note
+%! expect: הערה

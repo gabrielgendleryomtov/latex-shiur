@@ -1,0 +1,28 @@
+% sidebyside=slides, with slide breaks and strands; \nosidebyside for one source.
+\documentclass{beamer}
+\usepackage[sidebyside=slides]{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah[name={יהוויסט}{Yahwist}]{j}{blue}
+\declareteudah{e}{red}
+\newcommand{\source}[1]{\begin{mekor}[Heading]#1
+\begin{mekorlang}{hebrew}
+\teudah{j}אלף \teudah{e}בית \mekorbreak* גימל
+\end{mekorlang}
+\begin{mekorlang}{english}
+\teudah{j}Alpha \teudah{e}beta \mekorbreak* gamma
+\end{mekorlang}
+\end{mekor}}
+\begin{document}
+\source{}
+\source{\teudotsetup{steps={j}}}
+\source{\nosidebyside}
+\end{document}
+
+%! pages: 8
+%! page 1: Alpha beta
+%! page 1: אלף בית
+%! page 2: gamma
+%! page 2: גימל
+%! page 3: Yahwist
+%! page 3: יהוויסט
