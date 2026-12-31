@@ -186,6 +186,40 @@ and the P text as
 ...
 \end{quote}
 
+\subsection{Stepping through a division on slides}
+
+On slides, \texttt{steps=} shows a source once for each step, with only that step's strands in
+colour and the rest in grey, and then whole:
+\begin{Verbatim}
+\begin{mekor}[\tanach{genesis}{28:10-22}]
+\teudotsetup{division=dh, steps={
+    e=Schwartz: the E strand,
+    j=Schwartz: the J strand}}
+...
+\end{Verbatim}
+\begin{itemize}
+\item All of them have the source's number. On a step, the label is the title of the first
+	\texttt{mekorlang}, on every slide; the others keep their own titles, and there are no subtitles.
+\item Braces put several strands in one step: \verb|{e,j}=E with J's additions|.
+\item A step without a label, as in \verb|steps={e,j}|, is called after the division and the
+	strand, from their \texttt{name=}: ``Documentary Hypothesis: Elohist''.
+\item \texttt{others=ghost} or \texttt{others=omit}, given with it, is used instead of grey.
+\item A handout has only the whole source.
+\end{itemize}
+It must be typed in the \texttt{mekor}, before its \texttt{mekorlang}s, or in a macro used there.
+
+\subsection{Showing a source again}
+
+To come back to a source with other settings, put it in a macro that takes them:
+\begin{Verbatim}
+\newcommand{\bethel}[1]{\begin{mekor}[\tanach{genesis}{28:10-22}]\teudotsetup{#1}
+...
+\end{mekor}}
+\bethel{division=dh, steps={e,j}}
+\bethel{division=sh}
+\end{Verbatim}
+It takes a new number each time, like any source.
+
 \section{For package writers}
 
 A package that typesets marked text can use:
