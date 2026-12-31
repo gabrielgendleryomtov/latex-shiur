@@ -1,0 +1,24 @@
+% The Tur family takes a commentary, and the words a passage opens with, as
+% \bavli does; \sham takes them too, and stands for the work, not its commentary.
+\documentclass{article}
+\usepackage[sham=full]{mareimekomot}
+\usepackage{polyglossia}
+\setmainlanguage{english}\setotherlanguage{hebrew}
+\newfontfamily\hebrewfont{FreeSerif}[Script=Hebrew]
+\setmainfont{FreeSerif}
+\begin{document}
+A: \shulchanaruch[rema]{oh}{128:1} \sham[rema, sv=but]
+
+B: \biurhalacha[dh=דזר, sv=dezar]{128:1} | \biurhalakha{128:1} | \taz[sv={one, two}]{yd}{1:2}
+
+\begin{hebrew}
+\shulchanaruch[rema]{oh}{128:1}
+
+\biurhalacha[dh=דזר, sv=dezar]{128:1}
+\end{hebrew}
+\end{document}
+
+%! expect: A: Gloss of the Rema on Shulḥan Arukh, Oraḥ Ḥayyim 128:1 Gloss of the Rema ad loc (Shulḥan Arukh, Oraḥ Ḥayyim 128:1) s.v. but
+%! expect: B: Biur Halakhah 128:1 s.v. dezar | Biur Halakhah 128:1 | Taz, Yoreh De’ah 1:2 s.v. one, two
+%! expect: הגהת הרמ״א על שו״ע או״ח סי׳ קכ״ח סע׳ א׳
+%! expect: ביאור הלכה סי׳ קכ״ח סע׳ א׳ ד״ה דזר

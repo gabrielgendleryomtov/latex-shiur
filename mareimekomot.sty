@@ -33,10 +33,12 @@
 %   \shulchanaruch{oh}{605:1}   שו״ע או״ח סי׳ תר״ה סע׳ א׳ / Shulḥan Arukh, Oraḥ Ḥayyim 605:1
 %   \tur{oh}{605}            טור או״ח סי׳ תר״ה / Tur, Oraḥ Ḥayyim 605
 %   \mishnahberurah{605:3}   משנה ברורה סי׳ תר״ה ס״ק ג׳ / Mishnah Berurah 605:3
+%   \biurhalacha[dh=...]{128:1}  ביאור הלכה סי׳ קכ״ח סע׳ א׳ ד״ה ... / Biur Halakhah 128:1 s.v. ...
+%   \shulchanaruch[rema]{oh}{128:1}  הגהת הרמ״א על שו״ע ... / Gloss of the Rema on ...
 %   and \beityosef, \darkeimoshe, \bach, \shach, \taz, \magenavraham and
 %   \aruchhashulchan; \declaretursefer declares more. Commands with ח or כ in
 %   their names can be spelt with kh too: \tanakh, \shulkhanarukh, \shakh, \bakh
-%   (or \bah), \arukhhashulkhan.
+%   (or \bah), \arukhhashulkhan, \biurhalakha.
 %   \sham                    שם / ad loc; \sham[rashi] רש״י שם / Rashi ad loc
 % Numbers follow the usual Hebrew convention: geresh for one letter (ח׳),
 % gershayim before the last of several (ל״ח). Ranges take an en dash, the
@@ -535,10 +537,6 @@
 \__mm_commentary:nnn { rashbam } { רשב״ם } { Rashbam }
 \__mm_commentary:nnn { radak } { רד״ק } { Radak }
 \__mm_commentary:nnn { seforno, sforno } { ספורנו } { Seforno }
-\__mm_commentary:nnn { chizkuni } { חזקוני } { \__mm_H: izkuni }
-\__mm_commentary:nnn { orhachaim } { אור\nobreakspace החיים } { Or\nobreakspace ha\__mm_H: ayyim }
-\__mm_commentary:nnn { baalhaturim } { בעל\nobreakspace הטורים } { Ba'al\nobreakspace haTurim }
-\__mm_commentary:nnn { keliyakar, kliyakar } { כלי\nobreakspace יקר } { Keli\nobreakspace Yakar }
 \__mm_commentary:nnn { malbim } { מלבי״ם } { Malbim }
 \__mm_commentary:nnn { onkelos, targumonkelos } { תרגום\nobreakspace אונקלוס } { Targum\nobreakspace Onkelos }
 \__mm_commentary:nnn { yonatan, targumyonatan, jonathan } { תרגום\nobreakspace יונתן } { Targum\nobreakspace Yonatan }
@@ -566,6 +564,18 @@
 				\prop_gput:NVV \g__mm_commentary_author_prop \l__mm_key_str \l__mm_author_tl
 			}
 	}
+\declarecommentary{chizkuni}
+	{חזקוני}{\__mm_H: izkuni}
+\declarecommentary{orhachaim}
+	{אור\nobreakspace החיים}{Or\nobreakspace ha\__mm_H: ayyim}
+\declarecommentary{baalhaturim}
+	{בעל\nobreakspace הטורים}{Ba'al\nobreakspace haTurim}
+\declarecommentary{keliyakar, kliyakar}
+	{כלי\nobreakspace יקר}{Keli\nobreakspace Yakar}
+\declarecommentary{torahtemimah}
+	{תורה\nobreakspace תמימה}{Torah\nobreakspace Temimah}
+% on the Shulchan Aruch: \shulchanaruch[rema]{oh}{128:1}
+\declarecommentary{rema}{הגהת\nobreakspace הרמ״א}{Gloss\nobreakspace of\nobreakspace the\nobreakspace Rema}
 
 % A commentary's optional argument: its key, and the words it opens with, dh=
 % for Hebrew and sv= for English (either alone serves both): [tosafot, dh=ואם
@@ -766,8 +776,6 @@
 % for a work on one section, which isn't named), #5 reference
 \cs_new_protected:Npn \__mm_code:nnnnn #1 #2 #3 #4 #5
 	{
-		\group_begin:
-		\__mm_nohyphenation:
 		\tl_set:Nn \l__mm_subunit_tl {#3}
 		\tl_if_blank:nTF {#4}
 			{ \__mm_if_hebrew:TF {#1} {#2} }
@@ -777,6 +785,19 @@
 			}
 		\nobreakspace
 		\__mm_siman_ref:n {#5}
+	}
+% #1 the optional argument, or -NoValue-, #2 author or empty, #3 the reference,
+% as the arguments of \__mm_code:nnnnn. With a commentary, the author is its own.
+\cs_new_protected:Npn \__mm_tursefer:nnn #1 #2 #3
+	{
+		\group_begin:
+		\__mm_nohyphenation:
+		\__mm_commentary_options:n {#1}
+		\tl_if_empty:NTF \l__mm_commentary_tl
+			{ \__mm_attribute:nnn {#2} { } { } }
+			{ \__mm_commentator:nn { \nobreakspace על } { \nobreakspace on } }
+		\__mm_code:nnnnn #3
+		\__mm_dibbur:
 		\group_end:
 	}
 
@@ -788,7 +809,9 @@
 %                 reference, and the section isn't named
 %   author=key    its author (see \declareauthor)
 % A declared command takes {section}{reference}, as \shulchanaruch{oh}{605:1},
-% or just {reference} for a one-section work, as \mishnahberurah{605:3}.
+% or just {reference} for a one-section work, as \mishnahberurah{605:3}. Before
+% them an optional argument, as for \bavli, gives a commentary on it or the words
+% the passage opens with: \shulchanaruch[rema]{oh}{128:1}, \biurhalacha[dh=...]{128:1}.
 \tl_new:N \l__mm_decl_subunit_tl
 \tl_new:N \l__mm_decl_section_tl
 \keys_define:nn { mareimekomot / tursefer }
@@ -815,19 +838,17 @@
 	{
 		\tl_if_blank:nTF {#5}
 			{
-				\DeclareDocumentCommand #1 { m m }
+				\DeclareDocumentCommand #1 { o m m }
 					{
-						\__mm_code:nnnnn {#2} {#3} {#4} {##1} {##2}
-						\__mm_remember:n { #1 {##1} {##2} }
-						\__mm_attribute:nnn {#6} { } { }
+						\__mm_tursefer:nnn {##1} {#6} { {#2} {#3} {#4} {##2} {##3} }
+						\__mm_remember:n { #1 {##2} {##3} }
 					}
 			}
 			{
-				\DeclareDocumentCommand #1 { m }
+				\DeclareDocumentCommand #1 { o m }
 					{
-						\__mm_code:nnnnn {#2} {#3} {#4} { } {##1}
-						\__mm_remember:n { #1 {##1} }
-						\__mm_attribute:nnn {#6} { } { }
+						\__mm_tursefer:nnn {##1} {#6} { {#2} {#3} {#4} { } {##2} }
+						\__mm_remember:n { #1 {##2} }
 					}
 			}
 	}
@@ -846,6 +867,8 @@
 \declaretursefer[seifkatan]{\taz}{ט״ז}{Taz}
 \declaretursefer[seifkatan, section=oh]{\magenavraham}{מגן\nobreakspace אברהם}{Magen\nobreakspace Avraham}
 \declaretursefer[seifkatan, section=oh]{\mishnahberurah}{משנה\nobreakspace ברורה}{Mishnah\nobreakspace Berurah}
+\declaretursefer[section=oh]{\biurhalacha}{ביאור\nobreakspace הלכה}{Biur\nobreakspace Halakhah}
+\declaretursefer[section=oh]{\biurhalakha}{ביאור\nobreakspace הלכה}{Biur\nobreakspace Halakhah}
 \declaretursefer{\aruchhashulchan}{ערוך\nobreakspace השולחן}{Arukh\nobreakspace haShul\__mm_h: an}
 \declaretursefer{\arukhhashulkhan}{ערוך\nobreakspace השולחן}{Arukh\nobreakspace haShul\__mm_h: an}
 
@@ -1795,16 +1818,15 @@
 \cs_new_protected:Npn \mareimekomot@endunit
 	{ \bool_if:NF \g__mm_referred_bool { \tl_gclear:N \g__mm_last_tl } }
 
-% \sham[rashi] is רש״י שם / Rashi ad loc
+% \sham[rashi] is רש״י שם / Rashi ad loc, and takes dh= and sv= too
 \NewDocumentCommand \sham { !o }
 	{
 		\IfValueT {#1}
 			{
 				\group_begin:
-				\__mm_lookup:Nnn \g__mm_commentary_prop {#1} { }
-				\__mm_if_hebrew:TF { \l__mm_he_tl } { \l__mm_en_tl }
+				\__mm_commentary_options:n {#1}
+				\__mm_commentator:nn { } { }
 				\group_end:
-				\c_space_tl
 			}
 		\__mm_if_hebrew:TF { שם } { ad~loc }
 		\legacy_if:nT { mm@shamfull }
@@ -1820,6 +1842,14 @@
 						\group_end:
 						)
 					}
+			}
+		\IfValueT {#1}
+			{
+				\group_begin:
+				\__mm_nohyphenation:
+				\__mm_commentary_options:n {#1}
+				\__mm_dibbur:
+				\group_end:
 			}
 		\bool_gset_true:N \g__mm_referred_bool
 		\xspace
