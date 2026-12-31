@@ -1188,7 +1188,7 @@
 %                         ** AUTHORS **
 %                         *************
 
-% \declareauthor[born=, died=, place=]{keys}{Hebrew name}{English name}
+% \declareauthor[born=, died=, dates=, place=]{keys}{Hebrew name}{English name}
 % declares an author, for \attribution{key} and for works declared with
 % author=key. A year (here and in year= of \declaresefer) can be:
 %   a number, AM (5651) or CE (1891): one above 3760 is taken as AM. Each year
@@ -1198,16 +1198,21 @@
 %   slash, since a dash already separates birth from death;
 %   a full date, which settles it: {1}{kislev}{5611}, the arguments of \taarich,
 %   or 1850-11-05, as for \taarich[civil];
-%   {Hebrew}{English}, or anything else that isn't a number (c. 1290), printed
-%   as written. So is place=.
+%   c. 1290, or c. 5050: about that year, "c. 1290" and "בערך ה׳נ׳". As it is
+%   only about, the other calendar's year is simply 3760 more or less;
+%   {Hebrew}{English}, or anything else, printed as written. So is place=.
+% dates= is printed as written instead of born= and died=, for an author whose
+% dates are known only roughly: {המאה הי״ג}{13th century}.
 % Years from 5000 to 5999 leave out the thousands (תרנ״א); others keep them (ד׳תת).
 \prop_new:N \g__mm_author_prop
 \tl_new:N \l__mm_born_tl
 \tl_new:N \l__mm_died_tl
+\tl_new:N \l__mm_dates_tl
 \keys_define:nn { mareimekomot / author }
 	{
 		born .tl_set:N = \l__mm_born_tl,
 		died .tl_set:N = \l__mm_died_tl,
+		dates .tl_set:N = \l__mm_dates_tl,
 		place .tl_set:N = \l__mm_place_tl,
 	}
 \NewDocumentCommand \declareauthor { O{} m m m }
@@ -1215,12 +1220,13 @@
 		% no group: the author must outlive the declaration
 		\tl_clear:N \l__mm_born_tl
 		\tl_clear:N \l__mm_died_tl
+		\tl_clear:N \l__mm_dates_tl
 		\tl_clear:N \l__mm_place_tl
 		\keys_set:nn { mareimekomot / author } {#1}
 		\__mm_id:Nn \g__mm_author_prop {#2}
 		\tl_gclear_new:c { g__mm_author_ \l__mm_id_str _name_tl }
 		\tl_gset:cn { g__mm_author_ \l__mm_id_str _name_tl } { {#3} {#4} }
-		\clist_map_inline:nn { born, died, place }
+		\clist_map_inline:nn { born, died, dates, place }
 			{
 				\tl_gclear_new:c { g__mm_author_ \l__mm_id_str _ ##1 _tl }
 				\tl_gset_eq:cc { g__mm_author_ \l__mm_id_str _ ##1 _tl } { l__mm_ ##1 _tl }
@@ -1275,6 +1281,19 @@
 							{ \__mm_ce_years:nn {#1} { \l__mm_year_int - 3761 } }
 					}
 			}
+			{ \__mm_year_other:nn {#1} {#2} }
+	}
+% a year that isn't a lone number
+\cs_new_protected:Npn \__mm_year_other:nn #1 #2
+	{
+		\regex_extract_once:nnNTF
+			{ \A \s* [cC] (?:a|irca)? \.? [^0-9a-zA-Z]* ([0-9]+) \s* \Z } {#2} \l_tmpa_seq
+			{
+				\int_set:Nn \l__mm_year_int { \seq_item:Nn \l_tmpa_seq { 2 } }
+				\int_compare:nNnT \l__mm_year_int < { 3761 } { \int_add:Nn \l__mm_year_int { 3760 } }
+				\__mm_if_hebrew:TF { בערך } { c. } \nobreakspace
+				\__mm_exact_year:nn { \l__mm_year_int } { \l__mm_year_int - 3760 }
+			}
 			{
 				\regex_extract_once:nnNTF { \A \s* ([0-9]+) - ([0-9]+) - ([0-9]+) \s* \Z } {#2} \l_tmpa_seq
 					{
@@ -1311,8 +1330,14 @@
 			}
 	}
 % the author's dates, in parentheses after the name: born and died (1838–1933),
-% or either alone (b. 1838 / d. 1933)
+% or either alone (b. 1838 / d. 1933); or dates= as written
 \cs_new_protected:Npn \__mm_lifetime:
+	{
+		\tl_if_blank:VTF \l__mm_dates_tl
+			{ \__mm_born_died: }
+			{ \c_space_tl ( \__mm_text:V \l__mm_dates_tl ) }
+	}
+\cs_new_protected:Npn \__mm_born_died:
 	{
 		\bool_lazy_and:nnTF
 			{ \tl_if_blank_p:V \l__mm_born_tl } { \tl_if_blank_p:V \l__mm_died_tl }
@@ -1338,7 +1363,7 @@
 		\prop_get:NVNTF \g__mm_author_prop \l__mm_key_str \l__mm_names_tl
 			{
 				\str_set:NV \l__mm_id_str \l__mm_names_tl
-				\clist_map_inline:nn { born, died, place }
+				\clist_map_inline:nn { born, died, dates, place }
 					{ \tl_set_eq:cc { l__mm_ ##1 _tl } { g__mm_author_ \l__mm_id_str _ ##1 _tl } }
 				\tl_if_blank:nF {#2} { \tl_set:Nn \l__mm_place_tl {#2} }
 				\__mm_text:v { g__mm_author_ \l__mm_id_str _name_tl }
@@ -1418,51 +1443,77 @@
 % under a source's heading, if it has one author and isn't called by his name, as
 % the Ritva and the Gloss of the Rema are. Where sources disagree about a
 % year, it is c.
-\declareauthor[born=1040, died=1105, place={טרואה}{Troyes}]{rashi}
+% born 1040 or 1041; the day he died: most sources
+\declareauthor[born=c. 1040, died={{29}{tammuz}{4865}}, place={{טרואה}{Troyes}}]{rashi}
 	{רש״י}{Rashi}
-\declareauthor[born=1194, died=1270, place={גירונה}{Girona}]{ramban, nachmanides}
+% the day he died: only Chabad
+\declareauthor[born=1194, died={{11}{nisan}{5030}}, place={{גירונה}{Girona}}]{ramban, nachmanides}
 	{רמב״ן}{Ramban}
-\declareauthor[born=1138, died=1204, place={פוסטאט}{Fustat}]{rambam, maimonides}
+% born 4898: 30 in 1479 of the Seleucid era, at the end of his commentary on the
+% Mishnah; the older 1135 is from a letter attributed to his grandson
+\declareauthor[born={{ד׳תתצ״ח}{1138}}, died={{20}{tevet}{4965}}, place={{פוסטאט}{Fustat}}]{rambam, maimonides}
 	{רמב״ם}{Rambam}
-\declareauthor[place={טולדו}{Toledo}]{yaakovbenasher, baalhaturim}
+% died before 1340 (Abudarham, in the Jewish Encyclopedia), or 1343 to 1348
+% (Hebrew Wikipedia); Bodleian: c. 1269 to c. 1340
+\declareauthor[born=c. 1269, died=c. 1340, place={{טולדו}{Toledo}}]{yaakovbenasher, baalhaturim}
 	{ר׳\nobreakspace יעקב\nobreakspace בן\nobreakspace אשר}
 	{R.\nobreakspace Ya'akov\nobreakspace ben\nobreakspace Asher}
-\declareauthor[born=1488, died=1575, place={צפת}{Safed}]{yosefkaro, karo, mechaber}
+% Wikipedia, Chabad
+\declareauthor[born=1488, died={{13}{nisan}{5335}}, place={{צפת}{Safed}}]{yosefkaro, karo, mechaber}
 	{ר׳\nobreakspace יוסף\nobreakspace קארו}
 	{R.\nobreakspace Yosef\nobreakspace Karo}
-\declareauthor[born=1530, died=1572, place={קרקוב}{Kraków}]{rema, isserles}
+% born c. 1520 (Jewish Encyclopedia), 1525 to 1530 (National Library of Israel) or
+% around 1530 (Zunz and Margoliot, in Hebrew Wikipedia)
+\declareauthor[born=c. 1530, died={{18}{iyar}{5332}}, place={{קרקוב}{Kraków}}]{rema, isserles}
 	{רמ״א}{Rema}
-\declareauthor[born=1838, died=1933, place={ראדין}{Radin}]{chafetzchaim, yisraelmeirkagan}
+% born 1839 by his emigration papers and his son (Hebrew Wikipedia); often 1838
+\declareauthor[born={{11}{shevat}{5599}}, died={{24}{elul}{5693}}, place={{ראדין}{Radin}}]{chafetzchaim, yisraelmeirkagan}
 	{ר׳\nobreakspace ישראל\nobreakspace מאיר\nobreakspace הכהן}
 	{R.\nobreakspace Yisrael\nobreakspace Meir\nobreakspace Kagan}
-\declareauthor[born=1829, died=1908, place={נובהרדוק}{Novogrudok}]{yechielepstein, yechielmichelepstein}
+% Wikipedia
+\declareauthor[born=1829-01-24, died={{22}{adar2}{5668}}, place={{נובהרדוק}{Novogrudok}}]{yechielepstein, yechielmichelepstein}
 	{ר׳\nobreakspace יחיאל\nobreakspace מיכל\nobreakspace עפשטיין}
 	{R.\nobreakspace Ye\__mm_h: iel\nobreakspace Mikhel\nobreakspace Epstein}
-\declareauthor[place={{צרפת}{France}}]{chizkiyahbenmanoach}
+% uses a work of c. 1240, and probably by 1260 (Priel); place by consensus,
+% without hard evidence (AlHaTorah)
+\declareauthor[dates={{המאה\nobreakspace הי״ג\nobreakspace למנינם}{13th\nobreakspace century}}, place={{צפון\nobreakspace צרפת}{Northern\nobreakspace France}}]{chizkiyahbenmanoach}
 	{ר׳\nobreakspace חזקיה\nobreakspace בן\nobreakspace מנוח}
 	{R.\nobreakspace \__mm_H: izkiyah\nobreakspace ben\nobreakspace Manoa\__mm_h: }
-\declareauthor[born=1550, died={{7}{adar}{5379}}, place={{פראג}{Prague}}]{luntschitz, shlomoephraimluntschitz}
-	{ר׳\nobreakspace שלמה\nobreakspace אפרים\nobreakspace לונטשיץ}
+% the day he died: his gravestone (Hebrew Wikipedia); 7 Iyar in some lists
+\declareauthor[born=c. 1550, died={{7}{adar}{5379}}, place={{פראג}{Prague}}]{luntschitz, shlomoephraimluntschitz}
+	{ר׳\nobreakspace שלמה\nobreakspace אפרים\nobreakspace מלונטשיץ}
 	{R.\nobreakspace Shlomo\nobreakspace Efrayim\nobreakspace Luntschitz}
-\declareauthor[born={{בערך\nobreakspace שכ״א}{c.\nobreakspace 1561}}, died=1640-03-14, place={{קרקוב}{Kraków}}]{yoelsirkis, sirkis}
+% the Kraków burial society's register (Hebrew Wikipedia)
+\declareauthor[born=c. 1561, died={{20}{adar}{5400}}, place={{קרקוב}{Kraków}}]{yoelsirkis, sirkis}
 	{ר׳\nobreakspace יואל\nobreakspace סירקיש}
 	{R.\nobreakspace Yoel\nobreakspace Sirkis}
-\declareauthor[born={{בערך\nobreakspace שמ״ו}{c.\nobreakspace 1586}}, died=1667-02-20, place={{לבוב}{Lvov}}]{davidsegal, davidhalevisegal}
+% Hebrew Wikipedia
+\declareauthor[born=c. 1586, died={{26}{shevat}{5427}}, place={{לבוב}{Lvov}}]{davidsegal, davidhalevisegal}
 	{ר׳\nobreakspace דוד\nobreakspace הלוי\nobreakspace סג״ל}
 	{R.\nobreakspace David\nobreakspace haLevi\nobreakspace Segal}
-\declareauthor[born=1621, died={{1}{adar}{5422}}, place={{ווילנא}{Vilna}}]{shabtaihakohen}
+% c. 1621 to c. 1662: YIVO; without c., Feiglin, Dinei Israel 31; he died on 1 Adar
+% 5422, or 1 Adar I 5423 (1663). In Vilna, where he married, before Siftei Kohen was
+% printed in Kraków in 1646-47 (Encyclopaedia Judaica, Jewish Encyclopedia), until
+% 1655; then rabbi of Holešov
+\declareauthor[born=c. 1621, died=c. 1662, place={{ווילנא}{Vilna}}]{shabtaihakohen}
 	{ר׳\nobreakspace שבתי\nobreakspace הכהן}
 	{R.\nobreakspace Shabbetai\nobreakspace haKohen}
-\declareauthor[born={{בערך\nobreakspace שצ״ה}{c.\nobreakspace 1635}}, died={{בערך\nobreakspace תמ״ג}{c.\nobreakspace 1683}}, place={{קאליש}{Kalisz}}]{avrahamgombiner, gombiner}
+% 1635 to 1682: YIVO; born c. 1635 (Jewish Encyclopedia) or 1637, and the day he
+% died (Hebrew Wikipedia)
+\declareauthor[born=c. 1635, died={{3}{tishrei}{5443}}, place={{קאליש}{Kalisz}}]{avrahamgombiner, gombiner}
 	{ר׳\nobreakspace אברהם\nobreakspace גומבינר}
 	{R.\nobreakspace Avraham\nobreakspace Gombiner}
-\declareauthor[born={{בערך\nobreakspace תנ״ו}{c.\nobreakspace 1696}}, died={{15}{tammuz}{5503}}, place={{סאלי}{Salé}}]{chaimibnattar, ibnattar}
+% Hebrew Wikipedia
+\declareauthor[born={{4}{av}{5456}}, died={{15}{tammuz}{5503}}, place={{סאלי}{Salé}}]{chaimibnattar, ibnattar}
 	{ר׳\nobreakspace חיים\nobreakspace בן\nobreakspace עטר}
 	{R.\nobreakspace \__mm_H: ayyim\nobreakspace ibn\nobreakspace Attar}
+% died in the winter of 5702, by a nurse's testimony (Seforim Blog, 27 November 2019);
+% 1940 to 1942 in other sources
 \declareauthor[born={{5}{shevat}{5620}}, died=5702, place={{פינסק}{Pinsk}}]{baruchepstein}
 	{ר׳\nobreakspace ברוך\nobreakspace הלוי\nobreakspace עפשטיין}
 	{R.\nobreakspace Barukh\nobreakspace haLevi\nobreakspace Epstein}
-\declareauthor[born=1895, died=1986, place={ניו\nobreakspace יורק}{New\nobreakspace York}]{moshefeinstein, feinstein}
+% Wikipedia
+\declareauthor[born={{7}{adar}{5655}}, died={{13}{adar2}{5746}}, place={{ניו\nobreakspace יורק}{New\nobreakspace York}}]{moshefeinstein, feinstein}
 	{ר׳\nobreakspace משה\nobreakspace פיינשטיין}
 	{R.\nobreakspace Moshe\nobreakspace Feinstein}
 

@@ -1,5 +1,6 @@
 % A lone year overlaps two of the other calendar, so the other language gives
 % both; a full date, Hebrew or civil, settles it; {Hebrew}{English} is as written.
+% About a year (c.), the other is 3760 more or less; dates= replaces both.
 \documentclass{article}
 \usepackage{shiur}
 \setshiurfont{hebrew}{FreeSerif}
@@ -12,6 +13,8 @@
 \declareauthor[born={15}{nisan}{5701}, died=1941-04-12]{spring}{תיו}{Spring}
 \declareauthor[born=1850-11-05]{civil}{גימל}{Civil}
 \declareauthor[born={תרי״א}{1850}]{written}{דלת}{Written}
+\declareauthor[born=c. 1269, died=c.~5100]{about}{חית}{About}
+\declareauthor[dates={המאה הי״ג למנינם}{13th century}, place=France]{roughly}{טית}{Roughly}
 \declaresefer[author=am, year=5670]{bookam}{ספר}{Book}{~#S}
 \declaresefer[author=am, year={1}{kislev}{5611}]{bookdate}{ספר}{Bookdate}{~#S}
 \begin{document}
@@ -20,6 +23,8 @@ A: \attribution{am} | \attribution{ce} | \attribution{century} | \attribution{ze
 B: \attribution{span}
 
 C: \attribution{autumn} | \attribution{spring} | \attribution{civil} | \attribution{written}
+
+F: \attribution{about} | \attribution{roughly} | \attribution{chizkiyahbenmanoach}
 
 \begin{mekor}[\sefer{bookam}{1}]
 \begin{mekorlang}{english}
@@ -44,6 +49,10 @@ E.
 י: \attribution{civil}
 
 כ: \attribution{span}
+
+ל: \attribution{about}
+
+מ: \attribution{roughly}
 \end{hebrew}
 \end{document}
 
@@ -57,5 +66,8 @@ E.
 %! expect: שין (תרי״א–תש״א
 %! expect: תיו (תש״א–תש״א
 %! expect: גימל (נולד תרי״א
-%! expect: ריש (תרי״א–ת״ש/תש״א
+%! expect: ריש (תרי״א–ת״ש
+%! expect: F: About (c. 1269–c. 1340) | Roughly (13th century), France | R. Ḥizkiyah ben Manoaḥ (13th century), Northern France
+%! expect: חית (בערך ה׳כ״ט–בערך ק׳
+%! expect: טית (המאה הי״ג למנינם
 %! absent: 1851
