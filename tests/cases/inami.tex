@@ -1,0 +1,23 @@
+% \inami: every reading, two or more, in both languages, in a strand, and in a section title.
+\documentclass{article}
+\usepackage{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah{j}{blue}
+\begin{document}
+\section{A \inami{title}{heading}}
+\begin{mekor}[Heading]
+\begin{mekorlang}{hebrew}
+יום \inami{קלות}{פריצות} סוף
+\end{mekorlang}
+\begin{mekorlang}{english}
+\teudah{j} The \inami{regulars}{sticklers}{obsessive ones}, a day of \inami{frivolity}{indecency}. {Braces} after \inami{one}{two} {three}
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: A title / heading
+%! expect: The regulars / sticklers / obsessive ones, a day of frivolity / indecency. Braces
+%! expect: one / two three
+%! expect: פריצות סוף
+%! absent: two / three

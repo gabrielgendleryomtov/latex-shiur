@@ -1011,7 +1011,7 @@
 	{ \msg_error:nnV { shiur } { sidebyside } \shiur@sidebyside }
 % in a mekor, for that source; in the preamble, for all
 \NewDocumentCommand \sidebyside { } { \bool_set_true:N \l__shiur_sidebyside_bool }
-\NewDocumentCommand \nosidebyside { } { \bool_set_false:N \l__shiur_sidebyside_bool }
+\NewDocumentCommand \aboveandbelow { } { \bool_set_false:N \l__shiur_sidebyside_bool }
 \cs_new_protected:Npn \shiur@ifpairing { \bool_if:NTF \l__shiur_pairing_bool }
 % (large print is too wide for columns, and teudot's compare= has its own)
 \prg_new_conditional:Npnn \__shiur_if_sidebyside: { TF }
@@ -2790,6 +2790,15 @@
 % space follows it, so that it can come straight before a quotation mark or comma.
 \msg_new:nnn { shiur } { unknown-etc }
 	{ \iow_char:N\\etc~takes~verse~or~text,~not~`#1'. }
+% \inami{frivolity}{indecency} gives both readings of a word: "frivolity / indecency"
+% (אי נמי, or else). There can be more than two. No line starts with the slash.
+\NewDocumentCommand \inami { +m +m }
+	{ \mode_leave_vertical: #1 \__shiur_reading:n {#2} }
+\cs_new_protected:Npn \__shiur_reading:n #1
+	{
+		\unskip \nobreakspace / \c_space_tl \tex_ignorespaces:D #1
+		\peek_catcode:NT \c_group_begin_token { \__shiur_reading:n }
+	}
 \NewDocumentCommand \etc { O{} }
 	{
 		\__shiur_if_silent:TF { }
@@ -3836,4 +3845,4 @@
 % The Tetragrammaton in English letters, for translations that print the name.
 \ProvideDocumentCommand \YHWH { } {Y\shiur@smallcapitals{HWH}}
 
-\pdfstringdefDisableCommands{\def\LORD{LORD}\def\YHWH{YHWH}\let\shem\@gobbletwo}
+\pdfstringdefDisableCommands{\def\inami#1#2{#1 / #2}\def\LORD{LORD}\def\YHWH{YHWH}\let\shem\@gobbletwo}
