@@ -479,8 +479,10 @@ heading is \verb|\sefer{taameihaminhagim}{p. 500}| is headed
 \end{center}
 in English, and the same in Hebrew. A commentary gives its own
 author, not that of the work it is on, and a heading that cites works by different authors gives
-none. A subtitle the source gives itself wins, and
-\texttt{attribution=off} turns this off.
+none. A subtitle the source gives itself wins.
+\texttt{attribution=off} turns this off, and so does \cs{noattribution}, until the end of the group
+it is in. A handout gives each work's author once, at the first source that cites it, and slides on
+the first slide of each source.
 
 \section{Dates}\label{sec:dates}
 
@@ -556,12 +558,14 @@ Three commands let a package that divides a document into units (sources, sectio
 A cleared \cs{sham} gives plain ``ad loc'', with nothing in parentheses, even with
 \texttt{sham=full}.
 
-Three more give the author of a work cited in a heading (section~\ref{sec:authors}):
+These give the author of a work cited in a heading (section~\ref{sec:authors}):
 \begin{description}
 \item[\cs{mareimekomot@clearattribution}] before the heading;
 \item[\cs{mareimekomot@ifattribution}\texttt{\{true\}\{false\}}] after it: whether a reference
 	in it named an author, and \texttt{attribution} isn't \texttt{off};
-\item[\cs{mareimekomot@attribution}] gives that author, in the language around.
+\item[\cs{mareimekomot@attribution}] gives that author, in the language around;
+\item[\cs{mareimekomot@attributedwork}] holds the names of the author's work, so that a package
+	can tell whether it has come before.
 \end{description}
 
 \clearpage

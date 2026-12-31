@@ -132,8 +132,10 @@ is given by key, as \verb|\attribution{feinstein}|, ``\attribution{feinstein}'',
 language. And when the heading cites a work declared with its author
 (\verb|\declaresefer[author=...]|), or a built-in work that isn't called by its author's name
 (such as the Mishnah Berurah), a \env{mekorlang} without a subtitle gets the author as
-one, so it is written once, with the work; \verb|\mareimekomotsetup{attribution=off}| stops
-that. To add to the author instead of replacing it, start the subtitle with \texttt{+}:
+one, so it is written once, with the work. A handout gives each work's author only at the first
+source that cites it; slides give it on the first slide of each source. \cs{noattribution} leaves
+it out of one source, typed in the \env{mekor} before its \env{mekorlang}s, or of the whole
+document, in the preamble; so does the option \texttt{attribution=off}. To add to the author instead of replacing it, start the subtitle with \texttt{+}:
 \begin{Verbatim}
 \begin{mekorlang}[+Adapted from the translation on Sefaria]{english}
 \end{Verbatim}
@@ -325,6 +327,7 @@ Option & Effect \\
 \texttt{translations=false} & Leave out each English \env{mekorlang} that follows a
 	Hebrew one in the same source. Sources written in English, with no Hebrew before
 	them, stay. \\
+\texttt{attribution=off} & Leave out the authors given under headings by themselves. \\
 \texttt{accessible} & Set the handout in large print: 18\,pt type, with every other size
 	scaled to match, and unjustified text (ragged right for English, ragged left for
 	Hebrew). Slides are unchanged. \\
