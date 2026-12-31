@@ -208,6 +208,38 @@ colour and the rest in grey, and then whole:
 \end{itemize}
 It must be typed in the \texttt{mekor}, before its \texttt{mekorlang}s, or in a macro used there.
 
+\subsection{Two divisions side by side}
+
+\texttt{compare=} shows a text by several divisions at once, in columns of the same width:
+\begin{Verbatim}
+\teudotsetup{compare={dh=DH (Schwartz), sh=SH (Yoreh)}}
+\end{Verbatim}
+The lines break at the same words in every column, so that only the colours differ, and on a
+handout the columns run on over a page together. A division without a label, as in
+\verb|compare={dh,sh}|, has its \texttt{name=}.
+
+Usually only some passages are worth comparing. A \cs{teudah} marks where one starts, giving it
+any name, and another where it ends:
+\begin{Verbatim}
+\pasuk \teudah{dh=j, sh=e, passage=1} Jacob left Beer-sheba, \teudah{sh=j} and set out
+for Haran. \pasuk \teudah{dh=e, sh=e, passage=} He came upon a certain place ...
+\end{Verbatim}
+\begin{itemize}
+\item \texttt{compare=} then shows the passages and nothing else: on slides one to a slide, on a
+	handout one after another. Without any it shows the whole text.
+\item A passage lasts until \texttt{passage=} or the next one, whatever strands change within it.
+	Where two overlap, \verb|passage={1,2}| is in both.
+\item It can start or end within a verse, and has an ellipsis there. It starts with the number of
+	its first verse.
+\item \verb|\teudotsetup{passage=2}| shows only that passage, or several, \verb|passage={2,4}|, with
+	\texttt{compare=} or without.
+\item Mark the same passages in each language, or the slides won't match; there is a warning if
+	their numbers differ.
+\item In \texttt{shiur}, slides with columns are in smaller type, ignore the text's own
+	\cs{mekorbreak}s, and have the title of the first \texttt{mekorlang} only.
+\item Everywhere else the marks do nothing.
+\end{itemize}
+
 \subsection{Showing a source again}
 
 To come back to a source with other settings, put it in a macro that takes them:
