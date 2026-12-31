@@ -1359,6 +1359,10 @@
 						\regex_extract_once:NVN \c__shiur_note_regex \l__shiur_marked_tl \l__shiur_taken_seq
 						\seq_if_empty:NF \l__shiur_taken_seq { \__shiur_take_note: }
 					}
+				% before a \dilug, which looks at what follows it
+				\regex_replace_all:nnN
+					{ ( \c{dilug} \s* ) ( (?: \c{shiur@mark} \cB\{ \d+ \cE\} \s* )+ ) } { \2 \1 }
+					\l__shiur_marked_tl
 				% before the last word of a slide, whose punctuation depends on what ends it
 				\regex_replace_all:nnN
 					{ ( \c[^SBE].* ) (\s*) ( (?: \c{shiur@mark} \cB\{ \d+ \cE\} \s* )+ ) ( \c{mekorbreak} | \Z ) }

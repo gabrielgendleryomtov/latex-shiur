@@ -1,0 +1,17 @@
+% A note after \dilug doesn't come between it and the verse whose ellipsis it stands for.
+\documentclass{article}
+\usepackage[maggidshiur]{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{mekor}
+\begin{mekorlang}{english}{A source}
+\pasuk[1:1] Alpha \dilug
+\begin{hearah}Note one.\end{hearah}
+\pasuk[5] beta.
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: Alpha ... (5) beta.
+%! absent: ... ...
+%! expect: Note one.
