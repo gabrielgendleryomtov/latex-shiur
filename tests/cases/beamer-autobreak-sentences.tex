@@ -1,0 +1,27 @@
+% autobreak between sentences, when the languages have different numbers: matched by place,
+% with a warning. What is in \mode<presentation> counts, and a note keeps its slide.
+\documentclass{beamer}
+\usepackage[autobreak]{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\newcommand{\h}{אבג דהו זחט יכל מנס עפצ קרש תאב גדה וזח טיכ למנ סעפ צקר שתא}
+\newcommand{\e}{some words that go on for more than a line of the slide, so that a few of them fill it, and then some}
+\begin{document}
+\begin{mekor}[Sentences]
+\mode<article>{\begin{mekorlang}{hebrew}
+OTHER
+\end{mekorlang}}
+\mode<presentation>{\begin{mekorlang}{hebrew}
+FIRST \h. \h. \h. \h. \h. \h LAST.
+\end{mekorlang}}
+\begin{mekorlang}{english}
+ALPHA \e. \e. \e. \e. \e, says R. Shimon. \e. \e. \begin{hearah}NOTE. With stops.\end{hearah} OMEGA \e.
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! page 1: FIRST
+%! page 1: ALPHA
+%! absent: OTHER
+%! absent: NOTE
+%! expect: OMEGA
+%! log: breaks placed by guesswork

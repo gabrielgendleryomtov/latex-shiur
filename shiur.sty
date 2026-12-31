@@ -40,6 +40,8 @@
 % sidebyside puts each Hebrew text and its translation in two columns: everywhere, or
 % with sidebyside=slides or sidebyside=handouts in one of the two.
 \newcommand{\shiur@sidebyside}{off}
+% autobreak cuts a source that is too long for a slide by itself.
+\newif\ifshiur@autobreak
 \newcommand{\shiur@deck}{}
 \DeclareKeys[shiur]{
 	maggidshiur .if = shiur@maggidshiur,
@@ -53,6 +55,7 @@
 	deck .code = \def\shiur@deck{#1},
 	sidebyside .code = \def\shiur@sidebyside{#1},
 	sidebyside .default:n = all,
+	autobreak .legacy_if_set:n = shiur@autobreak,
 }
 \ProcessKeyOptions[shiur]
 
@@ -458,7 +461,7 @@
 	\newcommand{\shiur@frame}[1]{\shiur@startgroup\shiur@steps{\shiur@oneframe{#1}}\shiur@endgroup}
 	\newcommand{\shiur@oneframe}[1]{%
 		\frame{\setcounter{shiur@parts}{1}\global\shiur@hashebrewfalse
-			\shiur@startbreaks\mareimekomot@startunit#1\shiur@flushpair\mareimekomot@endunit\shiur@checkbreaks}%
+			\shiur@startbreaks\mareimekomot@startunit\shiur@flow{#1}\shiur@flushpair\mareimekomot@endunit\shiur@checkbreaks}%
 	}
 	\NewDocumentEnvironment{mekor}{o +b}
 		{\refstepcounter{mekor}\shiur@forgetauthors\shiur@setmekortitle{#1}\shiur@frame{#2}\vspace{0.5em}}{}
@@ -847,8 +850,10 @@
 \cs_new_protected:Npn \shiur@ifpassages
 	{ \cs_if_exist:NTF \teudot@ifselecting { \teudot@ifselecting } { \use_ii:nn } }
 \tl_new:N \l__shiur_passages_tl
+\cs_new_eq:NN \shiur@flow@passages \prg_do_nothing:
 \cs_new_protected:Npn \shiur@passages #1
 	{
+		\shiur@flow@passages
 		\tl_set:Nn \l__shiur_passages_tl {#1}
 		\regex_replace_all:nnN { \c{mekorbreak} \*? \s* } { } \l__shiur_passages_tl
 		\cs_set_eq:NN \teudot@restart \shiur@resetverses
@@ -1214,6 +1219,944 @@
 			{ \vbox_set_split_to_ht:NNn #1 #2 \l__shiur_room_dim }
 			{ \box_set_eq:NN #1 #2 \box_gclear:N #2 }
 	}
+\ExplSyntaxOff
+
+% autobreak: a source too tall for its slide is cut by itself, by putting \mekorbreaks
+% in the mekor's text before it is set, so that everything that depends on them works
+% as with typed ones. The languages are cut at matching places. A text starts as one
+% piece; a piece that is too tall for a slide is divided at its paragraphs if every
+% language has as many, or else at its verses, or else between sentences, or in the
+% end at commas; these two are matched by how far along the text they are, which is a
+% guess, so there is a warning to check it. Then each slide takes as many pieces as
+% fit, which is tried by setting them in a box. Typed \mekorbreaks stay.
+\newcommand{\autobreak}{\shiur@autobreaktrue}
+\newcommand{\noautobreak}{\shiur@autobreakfalse}
+\ExplSyntaxOn
+\int_new:N \l__shiur_flow_langs_int
+\int_new:N \l__shiur_flow_slide_int
+\int_new:N \l__shiur_flow_segments_int
+\int_new:N \l__shiur_flow_tmp_int
+\int_new:N \l__shiur_flow_place_int
+\int_new:N \l__shiur_flow_least_int
+\bool_new:N \l__shiur_flow_ok_bool
+\bool_new:N \l__shiur_flow_more_bool
+\bool_new:N \l__shiur_flow_fits_bool
+\bool_new:N \l__shiur_flow_long_bool
+\bool_new:N \g__shiur_flow_passages_bool
+\bool_new:N \g__shiur_flow_hebrew_bool
+\seq_new:N \l__shiur_flow_queue_seq
+\seq_new:N \l__shiur_flow_items_seq
+\seq_new:N \l__shiur_flow_pieces_seq
+\seq_new:N \l__shiur_flow_merged_seq
+\tl_new:N \g__shiur_flow_tl
+\tl_new:N \l__shiur_flow_source_tl
+\tl_new:N \l__shiur_flow_after_tl
+\tl_new:N \l__shiur_flow_item_tl
+\tl_new:N \l__shiur_flow_piece_tl
+\tl_new:N \l__shiur_flow_guess_tl
+\tl_new:N \l__shiur_flow_trial_tl
+\box_new:N \l__shiur_flow_box
+\dim_new:N \l__shiur_flow_dim
+% \shiur@cut is where a text is to be split; \shiur@keep, at the start of each part, keeps
+% the braces around it. Both are gone before the text is set.
+\cs_new_protected:Npn \shiur@cut { }
+\cs_new_protected:Npn \shiur@keep { }
+\cs_new_protected:Npn \__shiur_flow_split:
+	{
+		\tl_put_left:Nn \l__shiur_flow_piece_tl { \shiur@keep }
+		\seq_set_split_keep_spaces:NnV \l__shiur_flow_pieces_seq { \shiur@cut } \l__shiur_flow_piece_tl
+	}
+\cs_generate_variant:Nn \seq_set_split_keep_spaces:Nnn { NnV }
+% #1 the body of a mekor
+\cs_new_protected:Npn \shiur@flow #1
+	{
+		\__shiur_firstslide:T
+			{
+				% (a source with steps is cut for its first, and alike for the rest)
+				\bool_lazy_or:nnT
+					{ ! \cs_if_exist_p:N \teudot@step }
+					{ \int_compare_p:nNn { \use:c { teudot@step } } < 2 && ! \int_compare_p:nNn { \use:c { teudot@step } } = 0 }
+					{
+						\tl_gset:Nn \g__shiur_flow_tl {#1}
+						\__shiur_if_flow:nT {#1} { \__shiur_flow:n {#1} }
+					}
+			}
+		\tl_use:N \g__shiur_flow_tl
+	}
+\prg_new_protected_conditional:Npnn \__shiur_if_flow:n #1 { T }
+	{
+		\tl_if_in:nnTF {#1} { \noautobreak }
+			{ \prg_return_false: }
+			{
+				\legacy_if:nTF { shiur@autobreak }
+					{ \prg_return_true: }
+					{ \tl_if_in:nnTF {#1} { \autobreak } { \prg_return_true: } { \prg_return_false: } }
+			}
+	}
+\cs_new_protected:Npn \__shiur_flow:n #1
+	{
+		\group_begin:
+		\__shiur_flow_parse:n {#1}
+		\int_compare:nNnT \l__shiur_flow_langs_int > 0
+			{
+				\bool_gset_false:N \g__shiur_flow_passages_bool
+				\bool_set_false:N \l__shiur_flow_long_bool
+				\__shiur_flow_heads:
+				\int_step_inline:nn \l__shiur_flow_segments_int
+					{
+						\int_incr:N \l__shiur_flow_slide_int
+						\__shiur_flow_whole:n {##1}
+						\__shiur_flow_try:V \l__shiur_flow_item_tl
+						\bool_if:NF \l__shiur_flow_fits_bool { \bool_set_true:N \l__shiur_flow_long_bool }
+						% how much text should fill about four fifths of a slide
+						\int_zero_new:c { l__shiur_flow_room_##1_int }
+						\int_set:cn { l__shiur_flow_room_##1_int }
+							{
+								\fp_eval:n
+									{
+										trunc ( 0.8 * \str_count:N \l__shiur_flow_item_tl
+										* max ( 0, \dim_to_fp:n { \textheight - \l__shiur_flow_heads_dim } )
+										/ max ( 1, \dim_to_fp:n { \l__shiur_flow_dim - \l__shiur_flow_heads_dim } ), 0 )
+									}
+							}
+					}
+				\bool_lazy_and:nnT
+					{ \l__shiur_flow_long_bool } { ! \g__shiur_flow_passages_bool }
+					{ \__shiur_flow_cut: }
+			}
+		\group_end:
+	}
+
+% The parts of a mekor: before each mekorlang, its arguments, its text, and what comes after.
+\cs_new_protected:Npn \__shiur_flow_parse:n #1
+	{
+		\int_zero:N \l__shiur_flow_langs_int
+		\bool_gset_false:N \g__shiur_flow_hebrew_bool
+		\tl_clear:N \l__shiur_flow_source_tl
+		\__shiur_flow_expand:n {#1}
+		\exp_after:wN \__shiur_flow_modes:w \l__shiur_flow_expanded_tl \mode \s__shiur_stop
+		\regex_replace_all:nnN { \c{begin} \s* \cB\{ mekorlang \cE\} } { \c{shiur@langbegin} } \l__shiur_flow_source_tl
+		\regex_replace_all:nnN { \c{end} \s* \cB\{ mekorlang \cE\} } { \c{shiur@langend} } \l__shiur_flow_source_tl
+		\tl_clear:N \l__shiur_flow_after_tl
+		\exp_after:wN \__shiur_flow_next:w \l__shiur_flow_source_tl \shiur@langbegin \shiur@langend \s__shiur_stop
+		\__shiur_flow_restore:N \l__shiur_flow_after_tl
+		\int_compare:nNnT \l__shiur_flow_langs_int > 0 { \__shiur_flow_segments: }
+	}
+% A command of the document's own, such as \newcommand{\mysource}[1]{\begin{mekorlang}[#1]...},
+% is replaced by what it stands for, so that its text can be cut.
+\tl_new:N \l__shiur_flow_expanded_tl
+\tl_new:N \l__shiur_flow_command_tl
+\str_const:Ne \c__shiur_flow_begin_str { \tl_to_str:n { \begin {mekorlang} } }
+\cs_new_protected:Npn \__shiur_flow_expand:n #1
+	{
+		\tl_set:Nn \l__shiur_flow_expanded_tl {#1}
+		\bool_set_true:N \l__shiur_flow_more_bool
+		\bool_while_do:Nn \l__shiur_flow_more_bool
+			{
+				\bool_set_false:N \l__shiur_flow_more_bool
+				\tl_map_inline:Nn \l__shiur_flow_expanded_tl
+					{
+						\tl_if_single_token:nT {##1}
+							{
+								\bool_lazy_and:nnT
+									{ \token_if_cs_p:N ##1 } { \token_if_macro_p:N ##1 }
+									{
+										\str_if_in:eVT { \cs_replacement_spec:N ##1 } \c__shiur_flow_begin_str
+											{
+												\tl_set:Nn \l__shiur_flow_command_tl {##1}
+												\bool_set_true:N \l__shiur_flow_more_bool
+												\tl_map_break:
+											}
+									}
+							}
+					}
+				\bool_if:NT \l__shiur_flow_more_bool
+					{
+						\exp_args:NV \__shiur_flow_find_command:N \l__shiur_flow_command_tl
+						% (\shiur@keep keeps the braces of an argument that is all there is)
+						\exp_after:wN \__shiur_flow_command:w \l__shiur_flow_expanded_tl \shiur@keep \s__shiur_stop
+						\tl_remove_all:Nn \l__shiur_flow_expanded_tl { \shiur@keep }
+					}
+			}
+	}
+\cs_generate_variant:Nn \str_if_in:nnT { eV }
+\cs_new_protected:Npn \__shiur_flow_find_command:N #1
+	{
+		\cs_set_protected:Npn \__shiur_flow_command:w ##1 #1 ##2 \s__shiur_stop
+			{
+				\tl_set:No \l__shiur_flow_piece_tl { #1 ##2 }
+				\tl_set:Nn \l__shiur_flow_expanded_tl {##1}
+				\tl_put_right:NV \l__shiur_flow_expanded_tl \l__shiur_flow_piece_tl
+			}
+	}
+% What \mode<presentation>{...} holds is part of the mekor, and what \mode<article>{...} holds isn't.
+\cs_new_protected:Npn \__shiur_flow_modes:w #1 \mode #2 \s__shiur_stop
+	{
+		\tl_put_right:Nn \l__shiur_flow_source_tl {#1}
+		\tl_if_empty:nF {#2}
+			{
+				\tl_if_head_eq_charcode:nNTF {#2} <
+					{ \__shiur_flow_mode:w #2 \s__shiur_stop }
+					{ \tl_put_right:Nn \l__shiur_flow_source_tl { \mode } \__shiur_flow_modes:w #2 \s__shiur_stop }
+			}
+	}
+\cs_new_protected:Npn \__shiur_flow_mode:w < #1 > #2 \s__shiur_stop
+	{
+		\tl_if_head_is_group:nTF {#2}
+			{ \__shiur_flow_mode:nnw {#1} #2 \s__shiur_stop }
+			{
+				\tl_put_right:Nn \l__shiur_flow_source_tl { \mode < #1 > }
+				\__shiur_flow_modes:w #2 \s__shiur_stop
+			}
+	}
+\cs_new_protected:Npn \__shiur_flow_mode:nnw #1 #2 #3 \s__shiur_stop
+	{
+		\str_case_e:nnF { \tl_trim_spaces:n {#1} }
+			{
+				{ presentation } { \tl_put_right:Nn \l__shiur_flow_source_tl {#2} }
+				{ beamer } { \tl_put_right:Nn \l__shiur_flow_source_tl {#2} }
+				{ all } { \tl_put_right:Nn \l__shiur_flow_source_tl {#2} }
+				{ article } { }
+			}
+			{ \tl_put_right:Nn \l__shiur_flow_source_tl { \mode < #1 > {#2} } }
+		\__shiur_flow_modes:w #3 \s__shiur_stop
+	}
+% a mekorlang inside some other command's braces is left as it was
+\cs_new_protected:Npn \__shiur_flow_restore:N #1
+	{
+		\exp_args:NV \str_if_in:nnT #1 { shiur@lang }
+			{
+				\regex_replace_all:nnN { \c{shiur@langbegin} } { \c{begin} \cB\{ mekorlang \cE\} } #1
+				\regex_replace_all:nnN { \c{shiur@langend} } { \c{end} \cB\{ mekorlang \cE\} } #1
+			}
+	}
+\scan_new:N \s__shiur_stop
+\cs_new_protected:Npn \__shiur_flow_next:w #1 \shiur@langbegin #2 \shiur@langend #3 \s__shiur_stop
+	{
+		\tl_put_right:Nn \l__shiur_flow_after_tl {#1}
+		\tl_if_empty:nF {#2}
+			{
+				\__shiur_flow_arguments:w #2 \s__shiur_stop
+				\__shiur_flow_next:w #3 \s__shiur_stop
+			}
+	}
+% (a translation that is left out goes with what is before the next mekorlang)
+\NewDocumentCommand \__shiur_flow_arguments:w { O{} m !g }
+	{
+		\IfValueTF {#3}
+			{ \tl_set:Nn \l_tmpa_tl { [{#1}]{#2}{#3} } }
+			{ \tl_set:Nn \l_tmpa_tl { [{#1}]{#2} } }
+		\__shiur_flow_text:nw {#2}
+	}
+% #1 language, #2 text
+\cs_new_protected:Npn \__shiur_flow_text:nw #1 #2 \s__shiur_stop
+	{
+		\shiur@ifhebrew {#1}
+			{ \bool_gset_true:N \g__shiur_flow_hebrew_bool \use_i:nn }
+			{
+				\bool_lazy_and:nnTF
+					{ \g__shiur_flow_hebrew_bool } { ! \legacy_if_p:n { shiur@translations } }
+					{ \use_ii:nn } { \use_i:nn }
+			}
+			{
+				\int_incr:N \l__shiur_flow_langs_int
+				\__shiur_flow_restore:N \l__shiur_flow_after_tl
+				\__shiur_flow_set:nV { before } \l__shiur_flow_after_tl
+				\tl_clear:N \l__shiur_flow_after_tl
+				\__shiur_flow_set:nV { head } \l_tmpa_tl
+				\__shiur_flow_set:nn { text } {#2}
+				% a text that is a command alone
+				\tl_set:Ne \l_tmpa_tl { \tl_trim_spaces:n {#2} }
+				\exp_args:NV \tl_if_single_token:nT \l_tmpa_tl
+					{
+						\exp_after:wN \token_if_macro:NT \l_tmpa_tl
+							{ \__shiur_flow_set:no { text } { \l_tmpa_tl } \__shiur_flow_expand_text: }
+					}
+				\__shiur_flow_set:nn { language } {#1}
+				\__shiur_flow_set:nn { strand } { }
+			}
+			{
+				\tl_put_right:Ne \l__shiur_flow_after_tl
+					{ \exp_not:N \begin{mekorlang} \exp_not:V \l_tmpa_tl \exp_not:n {#2} \exp_not:N \end{mekorlang} }
+			}
+	}
+% #1 name, #2 value, for the current mekorlang
+\cs_new_protected:Npn \__shiur_flow_set:nn #1 #2
+	{ \tl_set:cn { l__shiur_flow_#1_ \int_use:N \l__shiur_flow_langs_int _tl } {#2} }
+\cs_generate_variant:Nn \__shiur_flow_set:nn { nV, no }
+\cs_new_protected:Npn \__shiur_flow_expand_text:
+	{
+		\tl_set:Ne \l_tmpa_tl { \exp_args:No \exp_not:o { \l_tmpa_tl } }
+		\__shiur_flow_set:nV { text } \l_tmpa_tl
+	}
+\cs_new_protected:Npn \__shiur_flow_map:n #1
+	{ \int_step_inline:nn \l__shiur_flow_langs_int {#1} }
+
+% A segment is what is between two typed breaks. If the languages haven't as many, there
+% is nothing to do: the warning about that comes later.
+\cs_new_protected:Npn \__shiur_flow_segments:
+	{
+		\int_set:Nn \l__shiur_flow_segments_int { -1 }
+		\__shiur_flow_map:n
+			{
+				\tl_set_eq:Nc \l__shiur_flow_piece_tl { l__shiur_flow_text_##1_tl }
+				\tl_replace_all:Nnn \l__shiur_flow_piece_tl { \mekorbreak } { \shiur@cut \shiur@keep }
+				\__shiur_flow_split:
+				\int_compare:nNnTF \l__shiur_flow_segments_int = { -1 }
+					{ \int_set:Nn \l__shiur_flow_segments_int { \seq_count:N \l__shiur_flow_pieces_seq } }
+					{
+						\int_compare:nNnF \l__shiur_flow_segments_int = { \seq_count:N \l__shiur_flow_pieces_seq }
+							{ \int_zero:N \l__shiur_flow_segments_int }
+					}
+				\seq_map_indexed_inline:Nn \l__shiur_flow_pieces_seq
+					{
+						\tl_set:Nn \l__shiur_flow_piece_tl {####2}
+						\tl_remove_all:Nn \l__shiur_flow_piece_tl { \shiur@keep }
+						\tl_set:cn { l__shiur_flow_break_##1_####1_tl } { \mekorbreak }
+						\int_compare:nNnT {####1} > 1
+							{
+								\exp_args:NV \tl_if_head_eq_charcode:nNT \l__shiur_flow_piece_tl *
+									{
+										\tl_set:cn { l__shiur_flow_break_##1_####1_tl } { \mekorbreak * }
+										\tl_set:Ne \l__shiur_flow_piece_tl { \tl_tail:N \l__shiur_flow_piece_tl }
+									}
+							}
+						\tl_set_eq:cN { l__shiur_flow_segment_##1_####1_tl } \l__shiur_flow_piece_tl
+					}
+			}
+		\int_compare:nNnT \l__shiur_flow_segments_int < 1 { \int_zero:N \l__shiur_flow_langs_int }
+	}
+% #1 segment: \l__shiur_flow_item_tl is a piece with all of it. A piece has a text in
+% braces for each mekorlang.
+\cs_new_protected:Npn \__shiur_flow_whole:n #1
+	{
+		\tl_clear:N \l__shiur_flow_item_tl
+		\__shiur_flow_map:n
+			{ \tl_put_right:Ne \l__shiur_flow_item_tl { { \exp_not:v { l__shiur_flow_segment_##1_#1_tl } } } }
+	}
+
+% #1 a piece: \l__shiur_flow_trial_tl is the mekor with only that
+\cs_new_protected:Npn \__shiur_flow_trial:n #1
+	{
+		\tl_clear:N \l__shiur_flow_trial_tl
+		\__shiur_flow_map:n
+			{
+				\tl_put_right:Ne \l__shiur_flow_trial_tl
+					{
+						\exp_not:v { l__shiur_flow_before_##1_tl }
+						\exp_not:N \begin{mekorlang} \exp_not:v { l__shiur_flow_head_##1_tl }
+						% (the strand in force counts if some are left out, and the
+						% verse for the width of the next numbers)
+						\exp_not:N \__shiur_flow_start_verse:
+						\exp_not:v { l__shiur_flow_strand_##1_tl }
+						\tl_item:nn {#1} {##1}
+						\exp_not:N \end{mekorlang}
+					}
+			}
+		\tl_put_right:NV \l__shiur_flow_trial_tl \l__shiur_flow_after_tl
+	}
+% #1 a piece: whether it fits on slide \l__shiur_flow_slide_int
+\cs_new_protected:Npn \__shiur_flow_try:n #1
+	{
+		\__shiur_flow_trial:n {#1}
+		\cs_if_exist:NTF \teudot@step
+			{
+				\int_gset:Nn \teudot@step
+					{ \int_compare:nNnTF \l__shiur_flow_slide_int = 1 { \l__shiur_flow_first_int } { \l__shiur_flow_later_int } }
+				\__shiur_flow_measure:
+				\int_gset:Nn \teudot@step { 1 }
+				\int_gzero:N \teudot@stepcount
+			}
+			{ \__shiur_flow_measure: }
+	}
+\cs_generate_variant:Nn \__shiur_flow_try:n { V }
+% A source with steps has other headings on each: which are the tallest is found once, by
+% setting them without a text, for the first slide and for later ones.
+\int_new:N \l__shiur_flow_first_int
+\int_new:N \l__shiur_flow_later_int
+\int_new:N \l__shiur_flow_steps_int
+\dim_new:N \l__shiur_flow_heads_dim
+\cs_new_protected:Npn \__shiur_flow_heads:
+	{
+		\int_zero:N \l__shiur_flow_first_int
+		\int_zero:N \l__shiur_flow_later_int
+		\int_zero:N \l__shiur_flow_steps_int
+		\int_set:Nn \l__shiur_flow_slide_int { 1 }
+		\exp_args:Ne \__shiur_flow_trial:n { \prg_replicate:nn \l__shiur_flow_langs_int { { \strut } } }
+		\cs_if_exist:NT \teudot@step { \int_gzero:N \teudot@step }
+		\__shiur_flow_measure:
+		\dim_set_eq:NN \l__shiur_flow_heads_dim \l__shiur_flow_dim
+		\cs_if_exist:NT \teudot@step
+			{
+				\int_set_eq:NN \l__shiur_flow_steps_int \teudot@stepcount
+				\int_compare:nNnT \l__shiur_flow_steps_int > 0
+					{
+						\__shiur_flow_tallest:N \l__shiur_flow_first_int
+						\int_set:Nn \l__shiur_flow_slide_int { 2 }
+						\__shiur_flow_tallest:N \l__shiur_flow_later_int
+					}
+				\int_gset:Nn \teudot@step { 1 }
+				\int_gzero:N \teudot@stepcount
+			}
+		\int_zero:N \l__shiur_flow_slide_int
+	}
+\cs_new_protected:Npn \__shiur_flow_tallest:N #1
+	{
+		\dim_zero:N \l__shiur_flow_heads_dim
+		\int_step_inline:nnn { 0 } \l__shiur_flow_steps_int
+			{
+				\int_gset:Nn \teudot@step {##1}
+				\__shiur_flow_measure:
+				\dim_compare:nNnT \l__shiur_flow_dim > \l__shiur_flow_heads_dim
+					{
+						\dim_set_eq:NN \l__shiur_flow_heads_dim \l__shiur_flow_dim
+						\int_set:Nn #1 {##1}
+					}
+			}
+	}
+% (the real text comes after, so nothing that the trial changes may stay changed)
+\seq_new:N \l__shiur_flow_authored_seq
+\cs_new_protected:Npn \__shiur_flow_reset_counter:n #1
+	{ \int_gset:cn { c@#1 } { \use:c { g__shiur_was_#1_tl } } }
+\cs_new_protected:Npn \__shiur_flow_measure:
+	{
+		\__shiur_save_state:n { flow }
+		\__shiur_map_counters:N \__shiur_note_counter:n
+		\seq_set_eq:NN \l__shiur_flow_authored_seq \g__shiur_authored_seq
+		\vbox_set:Nn \l__shiur_flow_box
+			{
+				\int_set:Nn \beamer@slideinframe { \int_min:nn { 2 } \l__shiur_flow_slide_int }
+				\cs_set_eq:NN \shiur@ifnew \use_none:n
+				\cs_set_eq:NN \shiur@keepnote \use_none:nn
+				\cs_set_eq:NN \shiur@flow@passages \__shiur_flow_passages:
+				\cs_set_eq:NN \label \use_none:n
+				\dim_set_eq:NN \hfuzz \c_max_dim
+				\int_set_eq:NN \hbadness \c_max_int
+				% as beamer starts a slide
+				\skip_vertical:n { - \parskip } \vbox:n { }
+				\l__shiur_flow_trial_tl
+				\shiur@flushpair
+				\par
+			}
+		\dim_set:Nn \l__shiur_flow_dim
+			{ \box_ht_plus_dp:N \l__shiur_flow_box }
+		% whether it fits when the space in it is squeezed, as beamer does
+		\group_begin:
+		\dim_set_eq:NN \vfuzz \c_max_dim
+		\int_set_eq:NN \vbadness \c_max_int
+		\vbox_set_to_ht:Nnn \l__shiur_flow_box \textheight { \vbox_unpack_drop:N \l__shiur_flow_box \skip_vertical:n { 0pt plus 1fil } }
+		\exp_args:NNNe \group_end:
+		\bool_set:Nn \l__shiur_flow_fits_bool { \int_compare_p:nNn { \int_use:N \tex_badness:D } < { 1000000 } }
+		\int_set_eq:NN \l__shiur_flow_tried_perek_int \g__shiur_perek_int
+		\int_set_eq:NN \l__shiur_flow_tried_pasuk_int \g__shiur_pasuk_int
+		\bool_set_eq:NN \l__shiur_flow_tried_verses_bool \g__shiur_verses_bool
+		\seq_gset_eq:NN \g__shiur_authored_seq \l__shiur_flow_authored_seq
+		\__shiur_map_counters:N \__shiur_flow_reset_counter:n
+		\__shiur_restore_state:n { flow }
+		\global \shiur@hashebrewfalse
+		\shiur@startbreaks
+		\int_step_inline:nn \l__shiur_flow_langs_int
+			{
+				\tl_gclear:c { g__shiur_lang_##1_tl }
+				\tl_gclear:c { g__shiur_unmarked_##1_tl }
+			}
+	}
+% The verse at the end of the last trial, of the slide so far, and of the last slide.
+\clist_map_inline:nn { tried, slide, last }
+	{
+		\int_new:c { l__shiur_flow_#1_perek_int }
+		\int_new:c { l__shiur_flow_#1_pasuk_int }
+		\bool_new:c { l__shiur_flow_#1_verses_bool }
+	}
+% #1 name to set, #2 name to set it to
+\cs_new_protected:Npn \__shiur_flow_set_verse:nn #1 #2
+	{
+		\int_set_eq:cc { l__shiur_flow_#1_perek_int } { l__shiur_flow_#2_perek_int }
+		\int_set_eq:cc { l__shiur_flow_#1_pasuk_int } { l__shiur_flow_#2_pasuk_int }
+		\bool_set_eq:cc { l__shiur_flow_#1_verses_bool } { l__shiur_flow_#2_verses_bool }
+	}
+\cs_new_protected:Npn \__shiur_flow_start_verse:
+	{
+		\bool_if:NT \l__shiur_flow_last_verses_bool
+			{
+				\int_gset_eq:NN \g__shiur_perek_int \l__shiur_flow_last_perek_int
+				\int_gset_eq:NN \g__shiur_pasuk_int \l__shiur_flow_last_pasuk_int
+				\bool_gset_true:N \g__shiur_verses_bool
+			}
+	}
+\cs_new_protected:Npn \__shiur_flow_passages: { \bool_gset_true:N \g__shiur_flow_passages_bool }
+
+\cs_new_protected:Npn \__shiur_flow_cut:
+	{
+		\int_zero:N \l__shiur_flow_slide_int
+		\tl_clear:N \l__shiur_flow_guess_tl
+		\bool_set_false:N \l__shiur_flow_last_verses_bool
+		\__shiur_flow_map:n
+			{
+				\tl_clear:c { l__shiur_flow_out_##1_tl }
+				\tl_clear:c { l__shiur_flow_strand_##1_tl }
+			}
+		\int_step_inline:nn \l__shiur_flow_segments_int
+			{
+				\int_compare:nNnT {##1} > 1
+					{
+						\__shiur_flow_map:n
+							{ \tl_put_right:cv { l__shiur_flow_out_####1_tl } { l__shiur_flow_break_####1_##1_tl } }
+					}
+				\__shiur_flow_whole:n {##1}
+				\seq_clear:N \l__shiur_flow_queue_seq
+				\seq_put_right:Ne \l__shiur_flow_queue_seq { {0} { \exp_not:V \l__shiur_flow_item_tl } }
+				\int_incr:N \l__shiur_flow_slide_int
+				\int_set_eq:Nc \l__shiur_flow_room_int { l__shiur_flow_room_##1_int }
+				\__shiur_flow_fill:
+			}
+		\tl_gclear:N \g__shiur_flow_tl
+		\__shiur_flow_map:n
+			{
+				\tl_gput_right:Ne \g__shiur_flow_tl
+					{
+						\exp_not:v { l__shiur_flow_before_##1_tl }
+						\exp_not:N \begin{mekorlang} \exp_not:v { l__shiur_flow_head_##1_tl }
+						\exp_not:v { l__shiur_flow_out_##1_tl }
+						\exp_not:N \end{mekorlang}
+					}
+			}
+		\tl_gput_right:NV \g__shiur_flow_tl \l__shiur_flow_after_tl
+		\tl_if_empty:NF \l__shiur_flow_guess_tl
+			{ \shiur@breakwarning { slide~breaks~placed~by~guesswork:~check~that~its~languages~match } }
+	}
+\cs_generate_variant:Nn \tl_put_right:Nn { cv }
+
+% Fills slides from the queue. What is in it is {rank}{piece}: the rank says how good a
+% place its start is for a break (0 a paragraph, 1 a verse, 2 a sentence, 3 a comma).
+\tl_new:N \l__shiur_flow_slide_tl
+\tl_new:N \l__shiur_flow_last_tl
+\tl_new:N \l__shiur_flow_rank_tl
+\seq_new:N \l__shiur_flow_slides_seq
+\seq_new:N \l__shiur_flow_slide_seq
+\seq_new:N \l__shiur_flow_last_seq
+\cs_new_protected:Npn \__shiur_flow_fill:
+	{
+		\seq_clear:N \l__shiur_flow_slides_seq
+		\seq_clear:N \l__shiur_flow_slide_seq
+		\tl_clear:N \l__shiur_flow_slide_tl
+		\seq_clear:N \l__shiur_flow_untried_seq
+		\bool_set_true:N \l__shiur_flow_trust_bool
+		\bool_until_do:nn { \seq_if_empty_p:N \l__shiur_flow_queue_seq }
+			{
+				\seq_pop_left:NN \l__shiur_flow_queue_seq \l__shiur_flow_last_tl
+				\exp_after:wN \__shiur_flow_add:nn \l__shiur_flow_last_tl
+			}
+		\seq_put_right:NV \l__shiur_flow_slides_seq \l__shiur_flow_slide_seq
+		\__shiur_flow_end_slide:
+		\__shiur_flow_even:
+		\seq_map_indexed_function:NN \l__shiur_flow_slides_seq \__shiur_flow_output:nn
+	}
+% #1 rank, #2 piece
+\cs_new_protected:Npn \__shiur_flow_add:nn #1 #2
+	{
+		\tl_set:Nn \l__shiur_flow_rank_tl {#1}
+		\tl_set:Nn \l__shiur_flow_item_tl {#2}
+		\tl_if_empty:NTF \l__shiur_flow_slide_tl
+			{ \tl_set_eq:NN \l__shiur_flow_piece_tl \l__shiur_flow_item_tl }
+			{ \__shiur_flow_join:NNN \l__shiur_flow_piece_tl \l__shiur_flow_slide_tl \l__shiur_flow_item_tl }
+		\tl_set_eq:NN \l__shiur_flow_joined_tl \l__shiur_flow_piece_tl
+		% (the first pieces of a slide surely fit, so they are only tried with the next)
+		\bool_lazy_all:nTF
+			{
+				{ \l__shiur_flow_trust_bool }
+				{ ! \seq_if_empty_p:N \l__shiur_flow_queue_seq }
+				{ \int_compare_p:nNn { \str_count:N \l__shiur_flow_joined_tl } < \l__shiur_flow_room_int }
+			}
+			{ \__shiur_flow_keep: \seq_put_left:NV \l__shiur_flow_untried_seq \l__shiur_flow_last_tl }
+			{
+				\__shiur_flow_try:V \l__shiur_flow_joined_tl
+				\bool_if:NTF \l__shiur_flow_fits_bool
+					{
+						\seq_clear:N \l__shiur_flow_untried_seq
+						\__shiur_flow_keep:
+						\__shiur_flow_set_verse:nn { slide } { tried }
+					}
+					{
+						\seq_if_empty:NTF \l__shiur_flow_untried_seq
+							{ \bool_set_true:N \l__shiur_flow_trust_bool \__shiur_flow_full: }
+							{ \__shiur_flow_doubt: }
+					}
+			}
+	}
+\int_new:N \l__shiur_flow_room_int
+\bool_new:N \l__shiur_flow_trust_bool
+\seq_new:N \l__shiur_flow_untried_seq
+% They didn't: start the slide again, trying each.
+\cs_new_protected:Npn \__shiur_flow_doubt:
+	{
+		\seq_put_left:NV \l__shiur_flow_queue_seq \l__shiur_flow_last_tl
+		\seq_map_inline:Nn \l__shiur_flow_untried_seq
+			{
+				\seq_put_left:Nn \l__shiur_flow_queue_seq {##1}
+				\seq_pop_right:NN \l__shiur_flow_slide_seq \l_tmpa_tl
+			}
+		\seq_clear:N \l__shiur_flow_untried_seq
+		\bool_set_false:N \l__shiur_flow_trust_bool
+		\seq_if_empty:NTF \l__shiur_flow_slide_seq
+			{ \tl_clear:N \l__shiur_flow_slide_tl }
+			{ \__shiur_flow_gather:N \l__shiur_flow_slide_seq }
+	}
+\cs_new_protected:Npn \__shiur_flow_full:
+	{
+		\tl_if_empty:NTF \l__shiur_flow_slide_tl
+			{
+				\__shiur_flow_divide:
+				\bool_if:NTF \l__shiur_flow_ok_bool
+					{ \seq_concat:NNN \l__shiur_flow_queue_seq \l__shiur_flow_items_seq \l__shiur_flow_queue_seq }
+					% nowhere to cut it
+					{ \__shiur_flow_keep: \__shiur_flow_set_verse:nn { slide } { tried } }
+			}
+			{
+				\seq_put_left:NV \l__shiur_flow_queue_seq \l__shiur_flow_last_tl
+				\seq_put_right:NV \l__shiur_flow_slides_seq \l__shiur_flow_slide_seq
+				\__shiur_flow_end_slide:
+				\seq_clear:N \l__shiur_flow_slide_seq
+				\tl_clear:N \l__shiur_flow_slide_tl
+				\int_incr:N \l__shiur_flow_slide_int
+			}
+	}
+\tl_new:N \l__shiur_flow_joined_tl
+\cs_new_protected:Npn \__shiur_flow_keep:
+	{
+		\tl_set_eq:NN \l__shiur_flow_slide_tl \l__shiur_flow_joined_tl
+		\seq_put_right:NV \l__shiur_flow_slide_seq \l__shiur_flow_last_tl
+	}
+\cs_new_protected:Npn \__shiur_flow_join:NNN #1 #2 #3
+	{
+		\tl_clear:N \l_tmpa_tl
+		\__shiur_flow_map:n
+			{
+				\tl_put_right:Ne \l_tmpa_tl
+					{ { \exp_args:NV \__shiur_flow_item:nn #2 {##1} \exp_args:NV \__shiur_flow_item:nn #3 {##1} } }
+			}
+		\tl_set_eq:NN #1 \l_tmpa_tl
+	}
+\cs_new:Npn \__shiur_flow_item:nn #1 #2 { \tl_item:nn {#1} {#2} }
+% the verse and the strand in force at the end of the slide
+\cs_new_protected:Npn \__shiur_flow_end_slide:
+	{
+		\__shiur_flow_set_verse:nn { last } { slide }
+		\cs_if_exist:NT \teudah
+			{
+				\__shiur_flow_map:n
+					{
+						\tl_set:Ne \l__shiur_flow_piece_tl { \exp_args:NV \__shiur_flow_item:nn \l__shiur_flow_slide_tl {##1} }
+						\regex_extract_all:nVN { \c{teudah} \s* \cB\{ [^\cE\}]* \cE\} } \l__shiur_flow_piece_tl \l_tmpa_seq
+						\seq_if_empty:NF \l_tmpa_seq
+							{ \tl_set:ce { l__shiur_flow_strand_##1_tl } { \seq_item:Nn \l_tmpa_seq { -1 } } }
+					}
+			}
+	}
+\cs_generate_variant:Nn \regex_extract_all:nnN { nV }
+% So that a source doesn't end with a slide of a line or two, the last slide takes
+% pieces from the one before while that makes them more even, but not if the break
+% would come at a worse place.
+\cs_new_protected:Npn \__shiur_flow_even:
+	{
+		\int_compare:nNnT { \seq_count:N \l__shiur_flow_slides_seq } > 1
+			{
+				\seq_pop_right:NN \l__shiur_flow_slides_seq \l__shiur_flow_last_seq
+				\seq_pop_right:NN \l__shiur_flow_slides_seq \l__shiur_flow_slide_seq
+				\bool_set_true:N \l__shiur_flow_more_bool
+				\bool_while_do:nn
+					{ \l__shiur_flow_more_bool && \int_compare_p:nNn { \seq_count:N \l__shiur_flow_slide_seq } > 1 }
+					{
+						\bool_set_false:N \l__shiur_flow_more_bool
+						\tl_set:Ne \l__shiur_flow_last_tl { \seq_item:Nn \l__shiur_flow_slide_seq { -1 } }
+						\bool_lazy_and:nnT
+							{ ! \int_compare_p:nNn { \__shiur_flow_rank:N \l__shiur_flow_slide_seq } > { \__shiur_flow_first_rank:N \l__shiur_flow_last_seq } }
+							{
+								\int_compare_p:nNn
+									{ \str_count:N \l__shiur_flow_slide_seq - \str_count:N \l__shiur_flow_last_tl }
+									> { \str_count:N \l__shiur_flow_last_seq }
+							}
+							{
+								\bool_set_true:N \l__shiur_flow_more_bool
+								\seq_pop_right:NN \l__shiur_flow_slide_seq \l__shiur_flow_last_tl
+								\seq_put_left:NV \l__shiur_flow_last_seq \l__shiur_flow_last_tl
+								\__shiur_flow_gather:N \l__shiur_flow_last_seq
+								\__shiur_flow_try:V \l__shiur_flow_slide_tl
+								\bool_if:NF \l__shiur_flow_fits_bool
+									{
+										\seq_pop_left:NN \l__shiur_flow_last_seq \l__shiur_flow_last_tl
+										\seq_put_right:NV \l__shiur_flow_slide_seq \l__shiur_flow_last_tl
+										\bool_set_false:N \l__shiur_flow_more_bool
+									}
+							}
+					}
+				\seq_put_right:NV \l__shiur_flow_slides_seq \l__shiur_flow_slide_seq
+				\seq_put_right:NV \l__shiur_flow_slides_seq \l__shiur_flow_last_seq
+			}
+	}
+\cs_new:Npn \__shiur_flow_rank:N #1 { \exp_last_unbraced:Ne \use_i:nn { \seq_item:Nn #1 { -1 } } }
+\cs_new:Npn \__shiur_flow_first_rank:N #1 { \exp_last_unbraced:Ne \use_i:nn { \seq_item:Nn #1 { 1 } } }
+% #1 a slide's pieces: \l__shiur_flow_slide_tl is all of them as one
+\cs_new_protected:Npn \__shiur_flow_gather:N #1
+	{
+		\tl_clear:N \l__shiur_flow_slide_tl
+		\__shiur_flow_map:n
+			{
+				\tl_put_right:Ne \l__shiur_flow_slide_tl
+					{ { \seq_map_tokens:Nn #1 { \__shiur_flow_text:nnn {##1} } } }
+			}
+	}
+% #1 mekorlang, #2 {rank}{piece}
+\cs_new:Npn \__shiur_flow_text:nnn #1 #2 { \__shiur_flow_text:nnnn {#1} #2 }
+\cs_new:Npn \__shiur_flow_text:nnnn #1 #2 #3 { \tl_item:nn {#3} {#1} }
+% #1 number of the slide in its segment, #2 its pieces
+\cs_new_protected:Npn \__shiur_flow_output:nn #1 #2
+	{
+		\tl_set:Nn \l__shiur_flow_slide_seq {#2}
+		\int_compare:nNnT {#1} > 1
+			{
+				\int_compare:nNnTF { \__shiur_flow_first_rank:N \l__shiur_flow_slide_seq } = 3
+					{ \tl_set:Nn \l_tmpb_tl { \mekorbreak } }
+					{ \tl_set:Nn \l_tmpb_tl { \mekorbreak * } }
+				\__shiur_flow_map:n { \tl_put_right:cV { l__shiur_flow_out_##1_tl } \l_tmpb_tl }
+			}
+		\__shiur_flow_gather:N \l__shiur_flow_slide_seq
+		\__shiur_flow_map:n
+			{
+				\tl_set:Ne \l__shiur_flow_piece_tl { \exp_args:NV \__shiur_flow_item:nn \l__shiur_flow_slide_tl {##1} }
+				\tl_put_right:cV { l__shiur_flow_out_##1_tl } \l__shiur_flow_piece_tl
+			}
+	}
+\cs_generate_variant:Nn \tl_put_right:Nn { cV }
+
+% Divides the piece \l__shiur_flow_item_tl into \l__shiur_flow_items_seq.
+\regex_const:Nn \c__shiur_flow_paragraph_regex { \c{par} }
+\regex_const:Nn \c__shiur_flow_verse_regex { \c{pasuk} | \c{perek} }
+% (not after an initial, as in R. Shimon)
+\regex_const:Nn \c__shiur_flow_sentence_regex { ( [^A-Z\ ] [.?!\x{5C3}]+ ['"\x{201D}\x{2019}\)\]]* ) (\s) }
+\regex_const:Nn \c__shiur_flow_hebrew_regex { ( [^\ ] [.?!:\x{5C3}]+ ['"\x{201D}\x{2019}\)\]]* ) (\s) }
+\regex_const:Nn \c__shiur_flow_comma_regex { ( [,;:.?!\x{5C3}] ['"\x{201D}\x{2019}\)\]]* ) (\s) }
+\cs_new_protected:Npn \__shiur_flow_divide:
+	{
+		\bool_set_false:N \l__shiur_flow_ok_bool
+		\clist_map_inline:nn { paragraph, verse }
+			{
+				\__shiur_flow_pieces:n {##1}
+				\__shiur_flow_match:n { \str_if_eq:nnTF {##1} { verse } { 1 } { 0 } }
+				\bool_if:NT \l__shiur_flow_ok_bool { \clist_map_break: }
+			}
+		\bool_if:NF \l__shiur_flow_ok_bool
+			{
+				\clist_map_inline:nn { sentence, comma }
+					{
+						\__shiur_flow_pieces:n {##1}
+						\__shiur_flow_guess:n {##1}
+						\bool_if:NT \l__shiur_flow_ok_bool { \clist_map_break: }
+					}
+			}
+	}
+% #1 kind of place: \l__shiur_flow_pieces_<mekorlang>_seq is its text of the piece, cut at them
+\cs_new_protected:Npn \__shiur_flow_pieces:n #1
+	{
+		\__shiur_flow_map:n
+			{
+				\tl_set:Ne \l__shiur_flow_piece_tl { \exp_args:NV \__shiur_flow_item:nn \l__shiur_flow_item_tl {##1} }
+				\str_case:nn {#1}
+					{
+						{ paragraph } { \__shiur_flow_mark:Nn \c__shiur_flow_paragraph_regex { \c{shiur@cut} \c{shiur@keep} \0 } }
+						{ verse } { \__shiur_flow_mark:Nn \c__shiur_flow_verse_regex { \c{shiur@cut} \c{shiur@keep} \0 } }
+						{ sentence }
+							{
+								\exp_args:Nv \shiur@ifhebrew { l__shiur_flow_language_##1_tl }
+									{ \__shiur_flow_mark:Nn \c__shiur_flow_hebrew_regex { \1 \2 \c{shiur@cut} \c{shiur@keep} } }
+									{ \__shiur_flow_mark:Nn \c__shiur_flow_sentence_regex { \1 \2 \c{shiur@cut} \c{shiur@keep} } }
+								\__shiur_flow_mark:Nn \c__shiur_flow_paragraph_regex { \c{shiur@cut} \c{shiur@keep} \0 }
+							}
+						{ comma } { \__shiur_flow_mark:Nn \c__shiur_flow_comma_regex { \1 \2 \c{shiur@cut} \c{shiur@keep} } }
+					}
+				\__shiur_flow_split:
+				\__shiur_flow_merge:
+				\seq_set_eq:cN { l__shiur_flow_pieces_##1_seq } \l__shiur_flow_merged_seq
+				\__shiur_flow_places:n {##1}
+			}
+	}
+\cs_new_protected:Npn \__shiur_flow_mark:Nn #1 #2 { \regex_replace_all:NnN #1 {#2} \l__shiur_flow_piece_tl }
+% Doesn't cut inside an environment, or leave a piece with nothing in it.
+\cs_new_protected:Npn \__shiur_flow_merge:
+	{
+		\seq_clear:N \l__shiur_flow_merged_seq
+		\tl_clear:N \l__shiur_flow_piece_tl
+		\seq_map_inline:Nn \l__shiur_flow_pieces_seq
+			{
+				\tl_put_right:Nn \l__shiur_flow_piece_tl {##1}
+				\tl_remove_all:Nn \l__shiur_flow_piece_tl { \shiur@keep }
+				\str_set:NV \l_tmpa_str \l__shiur_flow_piece_tl
+				% (regex searches are slow, and seldom needed)
+				\str_if_in:NnT \l_tmpa_str { shiur@ }
+					{ \regex_replace_all:nnN { \c{shiur@cut} | \c{shiur@keep} } { } \l__shiur_flow_piece_tl }
+				\int_zero:N \l_tmpa_int
+				\int_zero:N \l_tmpb_int
+				\str_if_in:NnT \l_tmpa_str { begin }
+					{ \regex_count:nVN { \c{begin} } \l__shiur_flow_piece_tl \l_tmpa_int }
+				\str_if_in:NnT \l_tmpa_str { end }
+					{ \regex_count:nVN { \c{end} } \l__shiur_flow_piece_tl \l_tmpb_int }
+				\int_compare:nNnT \l_tmpa_int = \l_tmpb_int
+					{
+						\int_compare:nNnTF { \str_count:N \l_tmpa_str } > { 30 }
+							{ \use:n }
+							{ \regex_match:nVF { \A (?: \s | \c{par} )* \Z } \l__shiur_flow_piece_tl }
+								{
+									\seq_put_right:NV \l__shiur_flow_merged_seq \l__shiur_flow_piece_tl
+									\tl_clear:N \l__shiur_flow_piece_tl
+								}
+					}
+			}
+		\tl_if_empty:NF \l__shiur_flow_piece_tl
+			{
+				\seq_pop_right:NNF \l__shiur_flow_merged_seq \l_tmpa_tl { \tl_clear:N \l_tmpa_tl }
+				\tl_put_right:NV \l_tmpa_tl \l__shiur_flow_piece_tl
+				\seq_put_right:NV \l__shiur_flow_merged_seq \l_tmpa_tl
+			}
+	}
+\cs_generate_variant:Nn \regex_count:nnN { nV }
+\cs_generate_variant:Nn \regex_match:nnF { nV }
+% #1 mekorlang: how far along its text each piece ends, in thousandths
+\cs_new_protected:Npn \__shiur_flow_places:n #1
+	{
+		\seq_clear:c { l__shiur_flow_places_#1_seq }
+		\int_set:Nn \l__shiur_flow_tmp_int
+			{ \int_max:nn { 1 } { \str_count:e { \seq_map_function:NN \l__shiur_flow_merged_seq \exp_not:n } } }
+		\int_zero:N \l__shiur_flow_place_int
+		\seq_map_inline:Nn \l__shiur_flow_merged_seq
+			{
+				\int_add:Nn \l__shiur_flow_place_int { \str_count:n {##1} }
+				\seq_put_right:ce { l__shiur_flow_places_#1_seq }
+					{ \int_eval:n { \l__shiur_flow_place_int * 1000 / \l__shiur_flow_tmp_int } }
+			}
+	}
+\cs_generate_variant:Nn \str_count:n { e }
+\cs_generate_variant:Nn \int_set_eq:NN { Nc }
+% The base is the mekorlang with the fewest pieces.
+\int_new:N \l__shiur_flow_base_int
+\bool_new:N \l__shiur_flow_same_bool
+\cs_new_protected:Npn \__shiur_flow_count:
+	{
+		\int_set_eq:NN \l__shiur_flow_least_int \c_max_int
+		\bool_set_true:N \l__shiur_flow_same_bool
+		\__shiur_flow_map:n
+			{
+				\int_set:Nn \l__shiur_flow_tmp_int { \seq_count:c { l__shiur_flow_pieces_##1_seq } }
+				\int_compare:nNnT {##1} > 1
+					{
+						\int_compare:nNnF \l__shiur_flow_tmp_int = \l__shiur_flow_least_int
+							{ \bool_set_false:N \l__shiur_flow_same_bool }
+					}
+				\int_compare:nNnT \l__shiur_flow_tmp_int < \l__shiur_flow_least_int
+					{
+						\int_set_eq:NN \l__shiur_flow_least_int \l__shiur_flow_tmp_int
+						\int_set:Nn \l__shiur_flow_base_int {##1}
+					}
+			}
+	}
+% #1 rank
+\cs_new_protected:Npn \__shiur_flow_match:n #1
+	{
+		\__shiur_flow_count:
+		\bool_lazy_and:nnT { \l__shiur_flow_same_bool } { \int_compare_p:nNn \l__shiur_flow_least_int > 1 }
+			{
+				\bool_set_true:N \l__shiur_flow_ok_bool
+				\seq_clear:N \l__shiur_flow_items_seq
+				\int_step_inline:nn \l__shiur_flow_least_int
+					{
+						\tl_clear:N \l_tmpa_tl
+						\__shiur_flow_map:n
+							{ \tl_put_right:Ne \l_tmpa_tl { { \seq_item:cn { l__shiur_flow_pieces_####1_seq } {##1} } } }
+						\__shiur_flow_put_item:n {#1}
+					}
+			}
+	}
+% #1 kind of place. For each cut of the base, the nearest in every other mekorlang, if it
+% is no further than a tenth of the text away.
+\int_new:N \l__shiur_flow_found_int
+\int_new:N \l__shiur_flow_distance_int
+\bool_new:N \l__shiur_flow_near_bool
+\cs_new_protected:Npn \__shiur_flow_guess:n #1
+	{
+		\__shiur_flow_count:
+		\int_compare:nNnT \l__shiur_flow_least_int > 1
+			{
+				\seq_clear:N \l__shiur_flow_items_seq
+				\__shiur_flow_map:n { \int_zero_new:c { l__shiur_flow_done_##1_int } }
+				\int_step_inline:nn { \l__shiur_flow_least_int - 1 }
+					{
+						\int_set:Nn \l__shiur_flow_place_int
+							{ \seq_item:cn { l__shiur_flow_places_ \int_use:N \l__shiur_flow_base_int _seq } {##1} }
+						\bool_set_true:N \l__shiur_flow_near_bool
+						\__shiur_flow_map:n { \__shiur_flow_nearest:n {####1} }
+						\bool_if:NT \l__shiur_flow_near_bool { \__shiur_flow_take:n {#1} }
+					}
+				\seq_if_empty:NF \l__shiur_flow_items_seq
+					{
+						\__shiur_flow_map:n
+							{ \int_set:cn { l__shiur_flow_next_##1_int } { \seq_count:c { l__shiur_flow_pieces_##1_seq } } }
+						\__shiur_flow_take:n {#1}
+						\bool_set_true:N \l__shiur_flow_ok_bool
+						\int_compare:nNnT \l__shiur_flow_langs_int > 1 { \tl_set:Nn \l__shiur_flow_guess_tl { #1 } }
+					}
+			}
+	}
+% (a cut can't be after the last piece)
+\cs_new_protected:Npn \__shiur_flow_nearest:n #1
+	{
+		\int_zero:N \l__shiur_flow_found_int
+		\int_set:Nn \l__shiur_flow_distance_int { 101 }
+		\int_step_inline:nnn { \use:c { l__shiur_flow_done_#1_int } + 1 } { \seq_count:c { l__shiur_flow_pieces_#1_seq } - 1 }
+			{
+				\int_set:Nn \l__shiur_flow_tmp_int
+					{ \int_abs:n { \seq_item:cn { l__shiur_flow_places_#1_seq } {##1} - \l__shiur_flow_place_int } }
+				\int_compare:nNnT \l__shiur_flow_tmp_int < \l__shiur_flow_distance_int
+					{
+						\int_set_eq:NN \l__shiur_flow_distance_int \l__shiur_flow_tmp_int
+						\int_set:Nn \l__shiur_flow_found_int {##1}
+					}
+			}
+		\int_compare:nNnTF \l__shiur_flow_found_int = 0
+			{ \bool_set_false:N \l__shiur_flow_near_bool }
+			{ \int_zero_new:c { l__shiur_flow_next_#1_int } \int_set_eq:cN { l__shiur_flow_next_#1_int } \l__shiur_flow_found_int }
+	}
+% an item from the pieces after the last one taken to the ones found
+\cs_new_protected:Npn \__shiur_flow_take:n #1
+	{
+		\tl_clear:N \l_tmpa_tl
+		\__shiur_flow_map:n
+			{
+				\tl_put_right:Ne \l_tmpa_tl
+					{
+						{
+							\__shiur_flow_range:nnn {##1}
+								{ \use:c { l__shiur_flow_done_##1_int } + 1 } { \use:c { l__shiur_flow_next_##1_int } }
+						}
+					}
+				\int_set_eq:cc { l__shiur_flow_done_##1_int } { l__shiur_flow_next_##1_int }
+			}
+		\__shiur_flow_put_item:n { \str_if_eq:nnTF {#1} { comma } { 3 } { 2 } }
+	}
+% #1 rank of \l_tmpa_tl; the first piece has the rank of what was divided
+\cs_new_protected:Npn \__shiur_flow_put_item:n #1
+	{
+		\seq_put_right:Ne \l__shiur_flow_items_seq
+			{
+				{ \seq_if_empty:NTF \l__shiur_flow_items_seq { \l__shiur_flow_rank_tl } {#1} }
+				{ \exp_not:V \l_tmpa_tl }
+			}
+	}
+% #1 mekorlang, #2 first, #3 last
+\cs_new:Npn \__shiur_flow_range:nnn #1 #2 #3
+	{
+		\int_compare:nNnF {#2} > {#3}
+			{ \seq_item:cn { l__shiur_flow_pieces_#1_seq } {#2} \exp_args:Nne \__shiur_flow_range:nnn {#1} { \int_eval:n { #2 + 1 } } {#3} }
+	}
+\cs_generate_variant:Nn \int_set_eq:NN { cc }
 \ExplSyntaxOff
 
 % \begin{mekorlang}[subtitle]{language}{title}; without a title, which must
