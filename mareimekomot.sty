@@ -54,7 +54,41 @@
 \newif\ifmm@dafshort
 \newif\ifmm@attribution
 \mm@attributiontrue
+% transliteration= chooses how ח and כ are written in the English names printed:
+% academic (Menaḥot, Berakhot), ch (Menachot, Berachot) or h (Menahot,
+% Berakhot); chet= and chaf= set either one to anything. \transliterate (below)
+% sets one name.
+\ExplSyntaxOn
+\tl_new:N \l__mm_chet_tl
+\tl_new:N \l__mm_chet_capital_tl
+\tl_new:N \l__mm_chaf_tl
+% ḥ is made from h and a dot if the font hasn't got it (\__mm_dotbelow:nn)
+\cs_new_protected:Npn \mm@setchet #1
+	{
+		\str_if_eq:nnTF {#1} { ḥ }
+			{
+				\tl_set:Nn \l__mm_chet_tl { \__mm_dotbelow:nn { "1E25 } { h } }
+				\tl_set:Nn \l__mm_chet_capital_tl { \__mm_dotbelow:nn { "1E24 } { H } }
+			}
+			{
+				\tl_set:Nn \l__mm_chet_tl {#1}
+				\tl_set:Ne \l__mm_chet_capital_tl { \text_titlecase_first:n {#1} }
+			}
+	}
+\cs_new_protected:Npn \mm@setchaf #1 { \tl_set:Nn \l__mm_chaf_tl {#1} }
+\ExplSyntaxOff
+\mm@setchet{ḥ}
+\mm@setchaf{kh}
 \DeclareKeys[mareimekomot]{
+	transliteration .choice:,
+	transliteration / academic .code = \mm@setchet{ḥ}\mm@setchaf{kh},
+	transliteration / ch .code = \mm@setchet{ch}\mm@setchaf{ch},
+	transliteration / h .code = \mm@setchet{h}\mm@setchaf{kh},
+	chet .code = \mm@setchet{#1},
+	khet .code = \mm@setchet{#1},
+	het .code = \mm@setchet{#1},
+	chaf .code = \mm@setchaf{#1},
+	khaf .code = \mm@setchaf{#1},
 	attribution .choice:,
 	attribution / auto .code = \mm@attributiontrue,
 	attribution / off .code = \mm@attributionfalse,
@@ -81,7 +115,8 @@
 % y and i alike, doubled letters as single, and no final h. So menachot,
 % menahot and Menakhot are all the same key. Some names have more than one
 % key, for forms that differ beyond that (berachot, brachot). The English
-% printed is transliterated with ḥ for ח and kh for כ.
+% printed is transliterated with ḥ for ח and kh for כ, unless transliteration= says
+% otherwise.
 \prop_new:N \g__mm_book_prop
 \prop_new:N \g__mm_tractate_prop
 \prop_new:N \g__mm_hilkhot_prop
@@ -219,7 +254,7 @@
 \__mm_book:nnn { chroniclesi, chronicles1, 1chronicles, ichr, 1chr, chr1 } { דברי\nobreakspace הימים\nobreakspace א׳ } { Chronicles\nobreakspace I }
 \__mm_book:nnn { chroniclesii, chronicles2, 2chronicles, iichr, 2chr, chr2 } { דברי\nobreakspace הימים\nobreakspace ב׳ } { Chronicles\nobreakspace II }
 
-\__mm_tractate:nnn { berachot, brachot } { ברכות } { Berakhot }
+\__mm_tractate:nnn { berachot, brachot } { ברכות } { Bera\__mm_kh: ot }
 \__mm_tractate:nnn { shabbat } { שבת } { Shabbat }
 \__mm_tractate:nnn { eruvin } { עירובין } { Eruvin }
 \__mm_tractate:nnn { pesachim } { פסחים } { Pesa\__mm_h: im }
@@ -250,8 +285,8 @@
 \__mm_tractate:nnn { zevachim } { זבחים } { Zeva\__mm_h: im }
 \__mm_tractate:nnn { menachot } { מנחות } { Mena\__mm_h: ot }
 \__mm_tractate:nnn { chullin } { חולין } { \__mm_H: ullin }
-\__mm_tractate:nnn { bechorot } { בכורות } { Bekhorot }
-\__mm_tractate:nnn { arachin } { ערכין } { Arakhin }
+\__mm_tractate:nnn { bechorot } { בכורות } { Be\__mm_kh: orot }
+\__mm_tractate:nnn { arachin } { ערכין } { Ara\__mm_kh: in }
 \__mm_tractate:nnn { temurah } { תמורה } { Temurah }
 \__mm_tractate:nnn { keritot, kritot } { כריתות } { Keritot }
 \__mm_tractate:nnn { meilah } { מעילה } { Me'ilah }
@@ -279,7 +314,7 @@
 \__mm_tractate:nnn { parah } { פרה } { Parah }
 \__mm_tractate:nnn { tohorot, taharot } { טהרות } { Tohorot }
 \__mm_tractate:nnn { mikvaot, mikvaos } { מקואות } { Mikva'ot }
-\__mm_tractate:nnn { machshirin } { מכשירין } { Makhshirin }
+\__mm_tractate:nnn { machshirin } { מכשירין } { Ma\__mm_kh: shirin }
 \__mm_tractate:nnn { zavim } { זבים } { Zavim }
 \__mm_tractate:nnn { tevulyom } { טבול\nobreakspace יום } { Tevul\nobreakspace Yom }
 \__mm_tractate:nnn { yadayim } { ידים } { Yadayim }
@@ -380,7 +415,7 @@
 % the 54 parashot of the Torah
 \__mm_parashah:nnn { bereshit, bereishit } { בראשית } { Bereshit }
 \__mm_parashah:nnn { noach } { נח } { Noa\__mm_h: }
-\__mm_parashah:nnn { lechlecha } { לך\nobreakspace לך } { Lekh\nobreakspace Lekha }
+\__mm_parashah:nnn { lechlecha } { לך\nobreakspace לך } { Le\__mm_kh: \nobreakspace Le\__mm_kh: a }
 \__mm_parashah:nnn { vayera, vayeira } { וירא } { Vayera }
 \__mm_parashah:nnn { chayeisarah, chayesarah } { חיי\nobreakspace שרה } { \__mm_H: ayyei\nobreakspace Sarah }
 \__mm_parashah:nnn { toldot, toledot } { תולדות } { Toledot }
@@ -399,7 +434,7 @@
 \__mm_parashah:nnn { terumah } { תרומה } { Terumah }
 \__mm_parashah:nnn { tetzaveh } { תצוה } { Tetzaveh }
 \__mm_parashah:nnn { kitisa, kisisa } { כי\nobreakspace תשא } { Ki\nobreakspace Tisa }
-\__mm_parashah:nnn { vayakhel } { ויקהל } { Vayakhel }
+\__mm_parashah:nnn { vayakhel } { ויקהל } { Vaya\__mm_kh: el }
 \__mm_parashah:nnn { pekudei } { פקודי } { Pekudei }
 \__mm_parashah:nnn { vayikra } { ויקרא } { Vayikra }
 \__mm_parashah:nnn { tzav } { צו } { Tzav }
@@ -413,7 +448,7 @@
 \__mm_parashah:nnn { bechukotai } { בחקתי } { Be\__mm_h: ukotai }
 \__mm_parashah:nnn { bamidbar } { במדבר } { Bamidbar }
 \__mm_parashah:nnn { naso } { נשא } { Naso }
-\__mm_parashah:nnn { behaalotecha } { בהעלתך } { Beha'alotekha }
+\__mm_parashah:nnn { behaalotecha } { בהעלתך } { Beha'alote\__mm_kh: a }
 \__mm_parashah:nnn { shelach, shelachlecha } { שלח } { Shela\__mm_h: }
 \__mm_parashah:nnn { korach } { קרח } { Kora\__mm_h: }
 \__mm_parashah:nnn { chukat } { חקת } { \__mm_H: ukat }
@@ -429,9 +464,9 @@
 \__mm_parashah:nnn { kiteitzei, kitetze, kitetzei } { כי\nobreakspace תצא } { Ki\nobreakspace Tetze }
 \__mm_parashah:nnn { kitavo } { כי\nobreakspace תבוא } { Ki\nobreakspace Tavo }
 \__mm_parashah:nnn { nitzavim } { נצבים } { Nitzavim }
-\__mm_parashah:nnn { vayelech } { וילך } { Vayelekh }
+\__mm_parashah:nnn { vayelech } { וילך } { Vayele\__mm_kh: }
 \__mm_parashah:nnn { haazinu } { האזינו } { Ha'azinu }
-\__mm_parashah:nnn { vezothaberachah, vezotabracha } { וזאת\nobreakspace הברכה } { Vezot\nobreakspace haBerakhah }
+\__mm_parashah:nnn { vezothaberachah, vezotabracha } { וזאת\nobreakspace הברכה } { Vezot\nobreakspace haBera\__mm_kh: ah }
 
 %                         *************
 %                         ** NUMBERS **
@@ -459,8 +494,10 @@
 			\ooalign { #2 \cr \hidewidth \tex_lower:D 0.45ex \hbox { . } \hidewidth \cr }
 		\fi:
 	}
-\cs_new_protected:Npn \__mm_h: { \__mm_dotbelow:nn { "1E25 } { h } }
-\cs_new_protected:Npn \__mm_H: { \__mm_dotbelow:nn { "1E24 } { H } }
+% ח and כ in the English names, as transliteration= has them
+\cs_new_protected:Npn \__mm_h: { \l__mm_chet_tl }
+\cs_new_protected:Npn \__mm_H: { \l__mm_chet_capital_tl }
+\cs_new_protected:Npn \__mm_kh: { \l__mm_chaf_tl }
 
 % A reference doesn't hyphenate: it can break between words of a long name
 % (the Mishneh Torah's), and at the dash of a range, but not within a word.
@@ -843,43 +880,59 @@
 	}
 % #1 command, #2 Hebrew name, #3 English name, #4 sub-unit, #5 section or
 % empty, #6 author or empty
+\prop_new:N \g__mm_tur_prop
+\prop_new:N \g__mm_turname_prop
 \cs_new_protected:Npn \__mm_declare:Nnnnnn #1 #2 #3 #4 #5 #6
 	{
-		\tl_if_blank:nTF {#5}
+		\__mm_normalise:Ne \l__mm_key_str { \cs_to_str:N #1 }
+		\prop_gput:NVn \g__mm_tur_prop \l__mm_key_str { {#2} {#3} }
+		\prop_gremove:NV \g__mm_turname_prop \l__mm_key_str
+		\exp_args:NV \__mm_declare:nNnnnnn \l__mm_key_str #1 {#2} {#3} {#4} {#5} {#6}
+	}
+% #1 the command's key, which its spellings share, then as above
+\cs_new_protected:Npn \__mm_declare:nNnnnnn #1 #2 #3 #4 #5 #6 #7
+	{
+		\tl_if_blank:nTF {#6}
 			{
-				\DeclareDocumentCommand #1 { o m m }
+				\DeclareDocumentCommand #2 { o m m }
 					{
-						\__mm_tursefer:nnn {##1} {#6} { {#2} {#3} {#4} {##2} {##3} }
-						\__mm_remember:n { #1 {##2} {##3} }
+						\__mm_tursefer:nnn {##1} {#7} { {#3} { \__mm_turname:nn {#1} {#4} } {#5} {##2} {##3} }
+						\__mm_remember:n { #2 {##2} {##3} }
 					}
 			}
 			{
-				\DeclareDocumentCommand #1 { o m }
+				\DeclareDocumentCommand #2 { o m }
 					{
-						\__mm_tursefer:nnn {##1} {#6} { {#2} {#3} {#4} { } {##2} }
-						\__mm_remember:n { #1 {##2} }
+						\__mm_tursefer:nnn {##1} {#7} { {#3} { \__mm_turname:nn {#1} {#4} } {#5} { } {##2} }
+						\__mm_remember:n { #2 {##2} }
 					}
 			}
 	}
 \cs_generate_variant:Nn \__mm_declare:Nnnnnn { NnnVVV }
+% #1 command's key, #2 its English name: that, or what \transliterate made it
+\cs_new_protected:Npn \__mm_turname:nn #1 #2
+	{
+		\prop_get:NnNTF \g__mm_turname_prop {#1} \l__mm_names_tl
+			{ \l__mm_names_tl } {#2}
+	}
 
 \declaretursefer[author=yaakovbenasher]{\tur}{טור}{Tur}
-\declaretursefer[author=yosefkaro]{\shulchanaruch}{שו״ע}{Shul\__mm_h: an \nobreakspace Arukh}
-\declaretursefer[author=yosefkaro]{\shulkhanarukh}{שו״ע}{Shul\__mm_h: an \nobreakspace Arukh}
+\declaretursefer[author=yosefkaro]{\shulchanaruch}{שו״ע}{Shul\__mm_h: an \nobreakspace Aru\__mm_kh: }
+\declaretursefer[author=yosefkaro]{\shulkhanarukh}{שו״ע}{Shul\__mm_h: an \nobreakspace Aru\__mm_kh: }
 \declaretursefer[author=yosefkaro]{\beityosef}{בית\nobreakspace יוסף}{Beit\nobreakspace Yosef}
 \declaretursefer[subunit=אות, author=rema]{\darkeimoshe}{דרכי\nobreakspace משה}{Darkei\nobreakspace Moshe}
 \declaretursefer[author=yoelsirkis]{\bach}{ב״ח}{Ba\__mm_h:}
 \declaretursefer[author=yoelsirkis]{\bah}{ב״ח}{Ba\__mm_h:}
 \declaretursefer[author=yoelsirkis]{\bakh}{ב״ח}{Ba\__mm_h:}
-\declaretursefer[seifkatan, author=shabtaihakohen]{\shach}{ש״ך}{Shakh}
-\declaretursefer[seifkatan, author=shabtaihakohen]{\shakh}{ש״ך}{Shakh}
+\declaretursefer[seifkatan, author=shabtaihakohen]{\shach}{ש״ך}{Sha\__mm_kh: }
+\declaretursefer[seifkatan, author=shabtaihakohen]{\shakh}{ש״ך}{Sha\__mm_kh: }
 \declaretursefer[seifkatan, author=davidsegal]{\taz}{ט״ז}{Taz}
 \declaretursefer[seifkatan, section=oh, author=avrahamgombiner]{\magenavraham}{מגן\nobreakspace אברהם}{Magen\nobreakspace Avraham}
 \declaretursefer[seifkatan, section=oh, author=chafetzchaim]{\mishnahberurah}{משנה\nobreakspace ברורה}{Mishnah\nobreakspace Berurah}
-\declaretursefer[section=oh, author=chafetzchaim]{\biurhalacha}{ביאור\nobreakspace הלכה}{Biur\nobreakspace Halakhah}
-\declaretursefer[section=oh, author=chafetzchaim]{\biurhalakha}{ביאור\nobreakspace הלכה}{Biur\nobreakspace Halakhah}
-\declaretursefer[author=yechielepstein]{\aruchhashulchan}{ערוך\nobreakspace השולחן}{Arukh\nobreakspace haShul\__mm_h: an}
-\declaretursefer[author=yechielepstein]{\arukhhashulkhan}{ערוך\nobreakspace השולחן}{Arukh\nobreakspace haShul\__mm_h: an}
+\declaretursefer[section=oh, author=chafetzchaim]{\biurhalacha}{ביאור\nobreakspace הלכה}{Biur\nobreakspace Hala\__mm_kh: ah}
+\declaretursefer[section=oh, author=chafetzchaim]{\biurhalakha}{ביאור\nobreakspace הלכה}{Biur\nobreakspace Hala\__mm_kh: ah}
+\declaretursefer[author=yechielepstein]{\aruchhashulchan}{ערוך\nobreakspace השולחן}{Aru\__mm_kh: \nobreakspace haShul\__mm_h: an}
+\declaretursefer[author=yechielepstein]{\arukhhashulkhan}{ערוך\nobreakspace השולחן}{Aru\__mm_kh: \nobreakspace haShul\__mm_h: an}
 
 %                         *****************
 %                         ** OTHER WORKS **
@@ -1154,7 +1207,7 @@
 \declaresefer{ruthrabbah}
 	{רות\nobreakspace רבה}{Rut\nobreakspace Rabbah}{~#R}
 \declaresefer{eichahrabbah, lamentationsrabbah}
-	{איכה\nobreakspace רבה}{Eikhah\nobreakspace Rabbah}{~#R}
+	{איכה\nobreakspace רבה}{Ei\__mm_kh: ah\nobreakspace Rabbah}{~#R}
 \declaresefer{koheletrabbah, ecclesiastesrabbah}
 	{קהלת\nobreakspace רבה}{Kohelet\nobreakspace Rabbah}{~#R}
 \declaresefer{estherrabbah}
@@ -1169,7 +1222,7 @@
 % by parashah, masekhta (written out, in the language of the heading) and parashah
 % within it: \sefer{mekhilta}{yitro}{בחדש}{7}, \sefer{mekhilta}{yitro}{Ba\Hdot odesh}{7}
 \declaresefer[english={,~#P,~#S~#N}]{mekhilta, mekhiltaderabbiyishmael}
-	{מכילתא\nobreakspace דרבי\nobreakspace ישמעאל}{Mekhilta\nobreakspace deRabbi\nobreakspace Yishmael}
+	{מכילתא\nobreakspace דרבי\nobreakspace ישמעאל}{Me\__mm_kh: ilta\nobreakspace deRabbi\nobreakspace Yishmael}
 	{~#P,~מסכתא~ד#S,~פרשה~#N}
 \declaresefer{pirkeiderabbieliezer, pirkeirabbieliezer, pdre}
 	{פרקי\nobreakspace דרבי\nobreakspace אליעזר}{Pirkei\nobreakspace deRabbi\nobreakspace Eliezer}{~#N}
@@ -1473,7 +1526,7 @@
 % Wikipedia
 \declareauthor[born=1829-01-24, died={{22}{adar2}{5668}}, place={{נובהרדוק}{Novogrudok}}]{yechielepstein, yechielmichelepstein}
 	{ר׳\nobreakspace יחיאל\nobreakspace מיכל\nobreakspace עפשטיין}
-	{R.\nobreakspace Ye\__mm_h: iel\nobreakspace Mikhel\nobreakspace Epstein}
+	{R.\nobreakspace Ye\__mm_h: iel\nobreakspace Mi\__mm_kh: el\nobreakspace Epstein}
 % uses a work of c. 1240, and probably by 1260 (Priel); place by consensus,
 % without hard evidence (AlHaTorah)
 \declareauthor[dates={{המאה\nobreakspace הי״ג\nobreakspace למנינם}{13th\nobreakspace century}}, place={{צפון\nobreakspace צרפת}{Northern\nobreakspace France}}]{chizkiyahbenmanoach}
@@ -1511,11 +1564,70 @@
 % 1940 to 1942 in other sources
 \declareauthor[born={{5}{shevat}{5620}}, died=5702, place={{פינסק}{Pinsk}}]{baruchepstein}
 	{ר׳\nobreakspace ברוך\nobreakspace הלוי\nobreakspace עפשטיין}
-	{R.\nobreakspace Barukh\nobreakspace haLevi\nobreakspace Epstein}
+	{R.\nobreakspace Baru\__mm_kh: \nobreakspace haLevi\nobreakspace Epstein}
 % Wikipedia
 \declareauthor[born={{7}{adar}{5655}}, died={{13}{adar2}{5746}}, place={{ניו\nobreakspace יורק}{New\nobreakspace York}}]{moshefeinstein, feinstein}
 	{ר׳\nobreakspace משה\nobreakspace פיינשטיין}
 	{R.\nobreakspace Moshe\nobreakspace Feinstein}
+
+%                         *********************
+%                         ** TRANSLITERATION **
+%                         *********************
+
+% \transliterate{berachot}{Brachos} changes one name in English, wherever it is
+% printed: a tractate, parashah, commentary, work, author and so on, by any of its
+% keys (for \biurhalacha and the like, the command's name). Several things can
+% share a key: the first in the order below is changed, and any other with the same
+% English name (Shabbat the tractate and the laws, but not berachot's Blessings).
+\tl_new:N \l__mm_old_tl
+\tl_new:N \l__mm_old_he_tl
+\NewDocumentCommand \transliterate { m m }
+	{
+		\tl_clear:N \l__mm_old_tl
+		\clist_map_inline:nn { tractate, parashah, commentary, section, month }
+			{ \__mm_transliterate:cnn { g__mm_ ##1 _prop } {#1} {#2} }
+		\__mm_normalise:Nn \l__mm_key_str {#1}
+		\prop_get:NVNT \g__mm_tur_prop \l__mm_key_str \l__mm_names_tl
+			{ \__mm_if_old:T { \prop_gput:NVn \g__mm_turname_prop \l__mm_key_str {#2} } }
+		\prop_get:NVNT \g__mm_sefer_prop \l__mm_key_str \l__mm_id_str
+			{
+				\tl_set:Ne \l__mm_names_tl { { } { \exp_not:v { g__mm_sefer_ \l__mm_id_str _en_name_tl } } }
+				\__mm_if_old:T { \tl_gset:cn { g__mm_sefer_ \l__mm_id_str _en_name_tl } {#2} }
+			}
+		\prop_get:NVNT \g__mm_author_prop \l__mm_key_str \l__mm_id_str
+			{
+				\tl_set_eq:Nc \l__mm_names_tl { g__mm_author_ \l__mm_id_str _name_tl }
+				\__mm_if_old:T
+					{
+						\tl_gset:ce { g__mm_author_ \l__mm_id_str _name_tl }
+							{ { \exp_not:V \l__mm_old_he_tl } { \exp_not:n {#2} } }
+					}
+			}
+		\clist_map_inline:nn { book, hilkhot }
+			{ \__mm_transliterate:cnn { g__mm_ ##1 _prop } {#1} {#2} }
+		\tl_if_empty:NT \l__mm_old_tl
+			{ \msg_error:nnn { mareimekomot } { unknown-name } {#1} }
+	}
+% whether the English in \l__mm_names_tl is the name being changed (the first
+% found is); leaves the Hebrew in \l__mm_old_he_tl
+\cs_new_protected:Npn \__mm_if_old:T #1
+	{
+		\tl_set:Ne \l__mm_old_he_tl { \exp_after:wN \use_i:nn \l__mm_names_tl }
+		\tl_set:Ne \l__mm_en_tl { \exp_after:wN \use_ii:nn \l__mm_names_tl }
+		\tl_if_empty:NT \l__mm_old_tl { \tl_set_eq:NN \l__mm_old_tl \l__mm_en_tl }
+		\tl_if_eq:NNT \l__mm_old_tl \l__mm_en_tl {#1}
+	}
+% #1 property list, #2 key, #3 English
+\cs_new_protected:Npn \__mm_transliterate:Nnn #1 #2 #3
+	{
+		\__mm_normalise:Nn \l__mm_key_str {#2}
+		\prop_get:NVNT #1 \l__mm_key_str \l__mm_names_tl
+			{
+				\__mm_if_old:T
+					{ \exp_args:NNne \__mm_rename:Nnn #1 {#2} { { \exp_not:V \l__mm_old_he_tl } { \exp_not:n {#3} } } }
+			}
+	}
+\cs_generate_variant:Nn \__mm_transliterate:Nnn { c }
 
 %                         ***********
 %                         ** DATES **

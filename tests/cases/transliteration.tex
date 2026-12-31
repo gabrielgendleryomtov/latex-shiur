@@ -1,0 +1,44 @@
+% transliteration=, chet= and chaf= for the letters, \transliterate for one name.
+\documentclass{article}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\newcommand\names{\bavli{menachot}{2a} | \bavli{berachot}{2a} | \bavli{chullin}{2a} | \shulchanaruch{oh}{1:1} | \biurhalacha{1:1} | \bach{oh}{1} | \shach{yd}{1:1} | \attribution{baruchepstein} | \parashah{vayelech} | \sefer{mekhilta}{noach}{x}{1}}
+\begin{document}
+A: \names
+
+\begingroup\mareimekomotsetup{transliteration=ch}B: \names\par\endgroup
+
+\begingroup\mareimekomotsetup{transliteration=h}C: \names\par\endgroup
+
+\begingroup\mareimekomotsetup{chet=kh, chaf=k}D: \names\par\endgroup
+
+\begingroup\mareimekomotsetup{transliteration=ch, chaf=kh}E: \names\par\endgroup
+
+\transliterate{brachot}{Brachos}\transliterate{shabbat}{Shabbos}\transliterate{biur halakha}{Be'ur Halochoh}\transliterate{bach}{Bach}\transliterate{noach}{Noyekh}\transliterate{rashi}{Rashy}\transliterate{mekhilta}{Mechilta}\transliterate{chafetz chaim}{The Chofetz Chaim}\transliterate{oh}{O.C.}
+F: \names
+
+G: \bavli{shabbat}{2a} | \rambam{shabbat}{1:1} | \rambam{berachot}{1:1} | \tanach[rashi]{gen}{1:1} | \attribution{rashi} | \attribution{chafetz chaim} | \bah{yd}{1} | \parashah{noach}
+
+\begin{hebrew}
+א: \bavli{berachot}{2a}
+
+ב: \attribution{rashi}
+
+ג: \bach{oh}{1}
+\end{hebrew}
+\end{document}
+
+%! expect: A: B. Menaḥot 2a | B. Berakhot 2a | B. Ḥullin 2a | Shulḥan Arukh, Oraḥ Ḥayyim 1:1 | Biur Halakhah 1:1 | Baḥ, Oraḥ Ḥayyim 1 | Shakh, Yoreh De’ah 1:1 | R. Barukh haLevi
+%! expect: Vayelekh | Mekhilta deRabbi Yishmael, Noaḥ
+%! expect: B: B. Menachot 2a | B. Berachot 2a | B. Chullin 2a | Shulchan Aruch, Orach Chayyim 1:1 | Biur Halachah 1:1 | Bach, Orach Chayyim 1 | Shach, Yoreh De’ah 1:1 | R. Baruch haLevi
+%! expect: Vayelech | Mechilta deRabbi Yishmael, Noach
+%! expect: C: B. Menahot 2a | B. Berakhot 2a | B. Hullin 2a | Shulhan Arukh, Orah Hayyim 1:1
+%! expect: D: B. Menakhot 2a | B. Berakot 2a | B. Khullin 2a | Shulkhan Aruk, Orakh Khayyim 1:1
+%! expect: E: B. Menachot 2a | B. Berakhot 2a | B. Chullin 2a | Shulchan Arukh
+%! expect: F: B. Menaḥot 2a | B. Brachos 2a
+%! expect: Be’ur Halochoh 1:1 | Bach, O.C. 1
+%! expect: Mechilta, Noyekh
+%! expect: G: B. Shabbos 2a | Mishneh Torah, Laws of Shabbos 1:1 | Mishneh Torah, Laws of Blessings 1:1 | Rashy on Genesis 1:1 | Rashy (c. 1040–1105), Troyes | The Chofetz Chaim (1839–1933), Radin | Bach, Yoreh De’ah 1 | Parashat Noyekh
+%! expect: בבלי ברכות
+%! expect: רש״י (בערך
+%! expect: ב״ח או״ח
