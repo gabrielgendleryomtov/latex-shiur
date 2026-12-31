@@ -193,13 +193,15 @@ colour and the rest in grey, and then whole:
 \begin{Verbatim}
 \begin{mekor}[\tanach{genesis}{28:10-22}]
 \teudotsetup{division=dh, steps={
-    e=Schwartz: the E strand,
-    j=Schwartz: the J strand}}
+    e={אלוהיסט}{The E strand},
+    j={יהוויסט}{The J strand}}}
 ...
 \end{Verbatim}
 \begin{itemize}
-\item All of them have the source's number. On a step, the label is the title of the first
-	\texttt{mekorlang}, on every slide; the others keep their own titles, and there are no subtitles.
+\item All of them have the source's number. On a step, the label is the title of every
+	\texttt{mekorlang}, on every slide, and there are no subtitles.
+\item A label is given in Hebrew and in English, each for the \texttt{mekorlang} in its language. One
+	alone, \verb|e=The E strand|, is used for both.
 \item Braces put several strands in one step: \verb|{e,j}=E with J's additions|.
 \item A step without a label, as in \verb|steps={e,j}|, is called after the division and the
 	strand, from their \texttt{name=}: ``Documentary Hypothesis: Elohist''.
@@ -216,7 +218,8 @@ It must be typed in the \texttt{mekor}, before its \texttt{mekorlang}s, or in a 
 \end{Verbatim}
 The lines break at the same words in every column, so that only the colours differ, and on a
 handout the columns run on over a page together. A division without a label, as in
-\verb|compare={dh,sh}|, has its \texttt{name=}.
+\verb|compare={dh,sh}|, has its \texttt{name=}. These too can be in Hebrew and
+English, \verb|dh={|\ldots\verb|}{DH (Schwartz)}|, and go over each language's columns.
 
 Usually only some passages are worth comparing. A \cs{teudah} marks where one starts, giving it
 any name, and another where it ends:
