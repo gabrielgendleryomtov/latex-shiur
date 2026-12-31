@@ -11,9 +11,10 @@
 %
 % This work has the LPPL maintenance status `maintained'. The Current
 % Maintainer of this work is Gabriel Gendler Yom-Tov. This work consists of
-% the file mareimekomot.sty.
+% the files mareimekomot.sty, mareimekomot-doc.tex and mareimekomot-doc.pdf, and
+% the README.md it is distributed with on CTAN.
 \NeedsTeXFormat{LaTeX2e}[2022-06-01]
-\ProvidesPackage{mareimekomot}[2026/12/31 v1.2.1 references to rabbinic texts]
+\ProvidesPackage{mareimekomot}[2026/12/31 v1.3 references to rabbinic texts]
 
 % Hebrew output needs polyglossia with Hebrew loaded; elsewhere the references
 % come out in English.
@@ -43,6 +44,14 @@
 % Numbers follow the usual Hebrew convention: geresh for one letter (ח׳),
 % gershayim before the last of several (ל״ח). Ranges take an en dash, the
 % only place a reference can break across lines.
+
+% ḥ and Hebrew need Unicode characters and fonts: stop at once, with one error
+\RequirePackage{iftex}
+\ExplSyntaxOn
+\msg_new:nnn { mareimekomot } { engine }
+	{ This~package~needs~XeLaTeX~or~LuaLaTeX:~compile~the~document~with~one~of~those. }
+\ifTUTeX \else: \msg_fatal:nn { mareimekomot } { engine } \fi:
+\ExplSyntaxOff
 
 \RequirePackage{xspace}
 \RequirePackage{xparse}  % for optional arguments in braces

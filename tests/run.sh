@@ -59,6 +59,9 @@ one() {
 	mkdir -p "$dir"
 	# "%! runs: N" compiles N times, for what is read back from the .aux
 	runs=$(sed -n 's/^%! *runs: *\([0-9]*\).*/\1/p' "$doc" | head -1)
+	# "%! engine: NAME" compiles with that instead of xelatex
+	local engine
+	engine=$(sed -n 's/^%! *engine: *\([a-z]*\).*/\1/p' "$doc" | head -1)
 	# "%! deck: FILE" first makes the slides whose notes this sets
 	local deck input
 	deck=$(sed -n 's/^%! *deck: *\(.*[^ ]\) *$/\1/p' "$doc" | head -1)
@@ -70,7 +73,7 @@ one() {
 	fi
 	for ((run = 1; run <= ${runs:-1}; run++)); do
 		(cd "$(dirname "$doc")" &&
-			TEXINPUTS="$repo//:" timeout 900 xelatex -interaction=nonstopmode -halt-on-error \
+			TEXINPUTS="$repo//:" timeout 900 "${engine:-xelatex}" -interaction=nonstopmode -halt-on-error \
 				-output-directory="$dir" -jobname=doc "$input" >/dev/null 2>&1) || break
 	done
 	python3 -I "$repo/tests/check.py" "$id" "$doc" "$dir/doc.pdf" "$dir/doc.log"

@@ -1,0 +1,28 @@
+% mareimekomot works in LuaLaTeX, in both languages, without shiur.
+\documentclass{article}
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+\setotherlanguage{hebrew}
+\setmainfont{FreeSerif}
+\newfontfamily\hebrewfont{FreeSerif}[Script=Hebrew]
+\usepackage[transliteration=ch]{mareimekomot}
+\begin{document}
+A: \bavli[tosafot]{menachot}{69b}; \tanach{gen}{37:18-20}; \shulchanaruch{oh}{605:1}; \rambam{shofar}{2:6}
+
+B: \sefer{igrotmoshe}{yd}{1}{62}; \attribution{rashi}; \taarich{1}{nisan}{5786}
+
+\begin{hebrew}
+\bavli{menachot}{69b}
+
+\shulchanaruch{oh}{605:1}
+
+\taarich{1}{nisan}{5786}
+\end{hebrew}
+\end{document}
+
+%! engine: lualatex
+%! expect: A: Tosafot on B. Menachot 69b; Genesis 37:18–20; Shulchan Aruch, Orach Chayyim 605:1; Mishneh Torah, Laws of Shofar, Sukkah and Lulav 2:6
+%! expect: Igrot Moshe, Yoreh De’ah 1:62; Rashi (c. 1040–1105), Troyes; 1 Nisan 5786
+%! expect: בבלי מנחות ס״ט ע״ב
+%! expect: שו״ע או״ח סי׳ תר״ה סע׳ א׳
+%! expect: ניסן
