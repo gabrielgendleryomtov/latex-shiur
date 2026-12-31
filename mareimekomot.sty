@@ -551,6 +551,7 @@
 % A commentary's author, under each of its keys
 \prop_new:N \g__mm_commentary_author_prop
 \tl_new:N \l__mm_author_tl
+\tl_new:N \l__mm_work_tl
 \keys_define:nn { mareimekomot / declarecommentary }
 	{ author .tl_set:N = \l__mm_author_tl }
 \NewDocumentCommand \declarecommentary { O{} m m m }
@@ -613,7 +614,10 @@
 				\__mm_lookup:NVn \g__mm_commentary_prop \l__mm_commentary_tl { }
 				\__mm_if_hebrew:TF { \l__mm_he_tl #1 } { \l__mm_en_tl #2 }
 				\prop_get:NVNT \g__mm_commentary_author_prop \l__mm_key_str \l__mm_author_tl
-					{ \__mm_attribute:Vnn \l__mm_author_tl { } { } }
+					{
+						\tl_set:Ne \l__mm_work_tl { \exp_not:V \l__mm_he_tl / \exp_not:V \l__mm_en_tl }
+						\__mm_attribute:Vnn \l__mm_author_tl { } { }
+					}
 				\c_space_tl
 			}
 	}
@@ -795,7 +799,11 @@
 		\__mm_nohyphenation:
 		\__mm_commentary_options:n {#1}
 		\tl_if_empty:NTF \l__mm_commentary_tl
-			{ \__mm_attribute:nnn {#2} { } { } }
+			{
+				\tl_set:Ne \l__mm_work_tl
+					{ \exp_not:o { \use_i:nnnnn #3 } / \exp_not:o { \use_ii:nnnnn #3 } }
+				\__mm_attribute:nnn {#2} { } { }
+			}
 			{ \__mm_commentator:nn { \nobreakspace על } { \nobreakspace on } }
 		\__mm_code:nnnnn #3
 		\__mm_dibbur:
@@ -1056,6 +1064,11 @@
 			{ \tl_use:c { g__mm_sefer_ \l__mm_id_str _ \__mm_if_hebrew:TF { he } { en } _name_tl } }
 		\l__mm_template_tl
 		\exp_args:NV \__mm_remember:n \l__mm_call_tl
+		\tl_set:Ne \l__mm_work_tl
+			{
+				\exp_not:v { g__mm_sefer_ \l__mm_id_str _he_name_tl } /
+				\exp_not:v { g__mm_sefer_ \l__mm_id_str _en_name_tl }
+			}
 		\__mm_attribute:vvv
 			{ g__mm_sefer_ \l__mm_id_str _author_tl }
 			{ g__mm_sefer_ \l__mm_id_str _place_tl }
@@ -1361,6 +1374,9 @@
 % references in one heading have different authors, there is none to give.
 \tl_new:N \g__mm_attribution_tl
 \tl_new:N \l__mm_attribution_tl
+% the work it is the author of, by its names in both languages, which all its
+% keys and commands share, so that shiur can tell a work cited before
+\tl_new:N \mareimekomot@attributedwork
 \bool_new:N \g__mm_authors_differ_bool
 % #1 author's key (or empty, which leaves what was there), #2 place, #3 year
 \cs_new_protected:Npn \__mm_attribute:nnn #1 #2 #3
@@ -1373,6 +1389,7 @@
 					{ \tl_if_eq_p:NN \g__mm_attribution_tl \l__mm_attribution_tl }
 					{ \bool_gset_true:N \g__mm_authors_differ_bool }
 				\tl_gset_eq:NN \g__mm_attribution_tl \l__mm_attribution_tl
+				\tl_gset_eq:NN \mareimekomot@attributedwork \l__mm_work_tl
 			}
 	}
 \cs_generate_variant:Nn \__mm_attribute:nnn { vvv, Vnn }
@@ -1393,6 +1410,9 @@
 			{#1} {#2}
 	}
 \cs_new_protected:Npn \mareimekomot@attribution { \g__mm_attribution_tl }
+% no author from here to the end of the group: in shiur, in the preamble for the
+% whole document, or in a mekor, before its mekorlangs, for that source
+\NewDocumentCommand \noattribution { } { \mm@attributionfalse }
 
 % The authors of the works built in. A work names its author, for shiur to give
 % under a source's heading, if it has one author and isn't called by his name, as

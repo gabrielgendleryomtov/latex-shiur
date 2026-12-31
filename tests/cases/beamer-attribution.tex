@@ -1,4 +1,5 @@
-% On slides too, a heading's work gives its author under the heading.
+% On slides a heading's work gives its author on the first slide of each source
+% that cites it, not on the source's other slides or a mekor* continuing it.
 \documentclass{beamer}
 \usepackage{shiur}
 \setshiurfont{hebrew}{FreeSerif}
@@ -13,8 +14,22 @@ First part.
 Second part.
 \end{mekorlang}
 \end{mekor}
+\begin{mekor*}[\sefer{taameihaminhagim}{p. 500}]
+\begin{mekorlang}{english}
+Third part.
+\end{mekorlang}
+\end{mekor*}
+\begin{mekor}[\sefer{taameihaminhagim}{p. 501}]
+\begin{mekorlang}[+Adapted]{english}
+Another source. \mekorbreak* Its end.
+\end{mekorlang}
+\end{mekor}
 \end{document}
 
-%! pages: 2
+%! pages: 5
 %! page 1: Ta’amei haMinhagim p. 500R. Avraham Yitzḥak Sperling, Lvov, 1891
-%! page 2: Ta’amei haMinhagim p. 500R. Avraham Yitzḥak Sperling, Lvov, 1891
+%! page 2: Ta’amei haMinhagim p. 500...
+%! not page 2: Sperling
+%! not page 3: Sperling
+%! page 4: Ta’amei haMinhagim p. 501R. Avraham Yitzḥak Sperling, Lvov, 1891. AdaptedAnother
+%! page 5: Ta’amei haMinhagim p. 501AdaptedIts end.

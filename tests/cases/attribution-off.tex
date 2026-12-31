@@ -1,0 +1,40 @@
+% \noattribution in a mekor leaves out the author in that source, both languages;
+% the next source that cites the work still gives it. The kh spelling of a command
+% is the same work.
+\documentclass{article}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{mekor}[\shulchanaruch{oh}{1:1}]\noattribution
+\begin{mekorlang}{hebrew}
+ראשון
+\end{mekorlang}
+\begin{mekorlang}[+Adapted]{english}
+First.
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[\shulchanaruch{oh}{1:2}]
+\begin{mekorlang}{english}
+Second.
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[\shulkhanarukh{oh}{1:3}]
+\begin{mekorlang}{hebrew}
+שלישי
+\end{mekorlang}
+\begin{mekorlang}{english}
+Third.
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[\beityosef{oh}{1:1}]
+\begin{mekorlang}{english}
+Fourth.
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: 1:1AdaptedFirst.
+%! expect: 1:2R. Yosef Karo (1488–1575), SafedSecond.
+%! expect: ר׳ יוסף קארו
+%! expect: 1:3Third.
+%! expect: Beit Yosef, Oraḥ Ḥayyim 1:1R. Yosef Karo (1488–1575), SafedFourth.

@@ -32,6 +32,8 @@
 % The names of God are printed in full (shemot=full) or substituted
 % (shemot=substitute); by default, in full on slides and substituted on paper.
 \newcommand{\shiur@shemot}{}
+% attribution=off leaves out the authors given under headings by themselves.
+\newcommand{\shiur@attribution}{}
 \DeclareKeys[shiur]{
 	maggidshiur .if = shiur@maggidshiur,
 	talmid .code = \shiur@maggidshiurfalse,
@@ -39,6 +41,7 @@
 	accessible .code = \def\shiur@printsize{#1},
 	accessible .default:n = 18pt,
 	shemot .code = \def\shiur@shemot{#1},
+	attribution .code = \def\shiur@attribution{attribution=#1},
 }
 \ProcessKeyOptions[shiur]
 
@@ -130,6 +133,7 @@
 % also gives that reference.
 \RequirePackage{mareimekomot}
 \ifshiur@beamer\mareimekomotsetup{sham=full}\fi
+\expandafter\mareimekomotsetup\expandafter{\shiur@attribution}
 
 
 %                         ***********
@@ -322,7 +326,7 @@
 			\shiur@startbreaks\mareimekomot@startunit#1\mareimekomot@endunit\shiur@checkbreaks}%
 	}
 	\NewDocumentEnvironment{mekor}{o +b}
-		{\refstepcounter{mekor}\shiur@setmekortitle{#1}\shiur@frame{#2}\vspace{0.5em}}{}
+		{\refstepcounter{mekor}\shiur@forgetauthors\shiur@setmekortitle{#1}\shiur@frame{#2}\vspace{0.5em}}{}
 	\NewDocumentEnvironment{mekor*}{o +b}
 		{\shiur@setmekortitle{#1}\shiur@frame{#2}\vspace{0.5em}}{}
 }{
@@ -505,32 +509,67 @@
 	\newcommand{\shiur@parts}[1]{\shiur@teudot{true}{#1}}
 }
 
-% A subtitle that starts with + is added to the author that the heading's work
-% gives, after a comma in Hebrew and a full stop in other languages; without an
-% author it stands alone. #1 subtitle
+% The line under a heading: the subtitle, or without one the author that the
+% heading's work gives. A subtitle that starts with + is added to the author, after
+% a comma in Hebrew and a full stop in other languages.
+% The author is given in each language the first time the work is cited: on a
+% handout, once in the document; on slides, on the first slide of each mekor that
+% cites it (mekor*, which continues a mekor, doesn't give it again).
 \ExplSyntaxOn
-\cs_new_protected:Npn \shiur@subtitle #1
-	{
-		\tl_if_head_eq_charcode:nNTF {#1} +
-			{ \exp_args:No \__shiur_addition:n { \use_none:n #1 } }
-			{#1}
-	}
-\cs_new_protected:Npn \__shiur_addition:n #1
+\seq_new:N \g__shiur_authored_seq
+\tl_new:N \l__shiur_authored_tl
+\tl_new:N \l__shiur_subtitle_tl
+\cs_new_protected:Npn \shiur@forgetauthors { \seq_gclear:N \g__shiur_authored_seq }
+% #1 what to do if there is an author to give here
+\cs_new_protected:Npn \__shiur_if_author:T #1
 	{
 		\mareimekomot@ifattribution
 			{
-				\mareimekomot@attribution
-				\tl_if_blank:nF {#1}
-					{ \str_if_eq:VnTF \languagename { hebrew } { , } { . } \c_space_tl }
+				\bool_lazy_and:nnF
+					{ \legacy_if_p:n { shiur@beamer } }
+					{ ! \int_compare_p:nNn { \use:c { beamer@slideinframe } } = 1 }
+					{
+						\tl_set:Ne \l__shiur_authored_tl
+							{ { \languagename } { \exp_not:V \mareimekomot@attributedwork } }
+						\seq_if_in:NVF \g__shiur_authored_seq \l__shiur_authored_tl
+							{
+								\seq_gput_right:NV \g__shiur_authored_seq \l__shiur_authored_tl
+								#1
+							}
+					}
 			}
 			{ }
-		\tl_trim_spaces:n {#1}
 	}
+\cs_generate_variant:Nn \seq_if_in:NnF { NV }
+% #1 subtitle, or empty
+\cs_new_protected:Npn \shiur@subtitle #1
+	{
+		\tl_clear:N \l__shiur_subtitle_tl
+		\bool_lazy_or:nnTF
+			{ \tl_if_blank_p:n {#1} }
+			{ \tl_if_head_eq_charcode_p:nN {#1} + }
+			{
+				\tl_if_blank:nF {#1}
+					{ \tl_set:Ne \l__shiur_subtitle_tl { \tl_trim_spaces:o { \use_none:n #1 } } }
+				\__shiur_if_author:T
+					{
+						\tl_if_empty:NF \l__shiur_subtitle_tl
+							{
+								\tl_put_left:Ne \l__shiur_subtitle_tl
+									{ \str_if_eq:VnTF \languagename { hebrew } { , } { . } \c_space_tl }
+							}
+						\tl_put_left:Nn \l__shiur_subtitle_tl { \mareimekomot@attribution }
+					}
+			}
+			{ \tl_set:Nn \l__shiur_subtitle_tl {#1} }
+		\tl_if_empty:NF \l__shiur_subtitle_tl
+			{ \newline { \shiur@subtitlefont \textit { \l__shiur_subtitle_tl } } }
+	}
+\cs_generate_variant:Nn \tl_trim_spaces:n { o }
 \ExplSyntaxOff
 
 % #1 number, #2 subtitle, #3 title, #4 text. \shiur@bodyfont sets the text's
-% font; the heading stays in the language's main font. Without a subtitle, a
-% title that refers to a work with a declared author gives the author. The
+% font; the heading stays in the language's main font. The
 % heading isn't split by a page break, nor left at the foot of a page: it stays
 % with at least the text's first two lines, as a section heading does.
 \newcommand{\shiur@bodyfont}{}
@@ -540,10 +579,7 @@
 	{\interlinepenalty\@M\clubpenalty\@M\widowpenalty\@M
 	\noindent\textbf{\shiur@number{#1.\hspace{1em}}}%
 	\mareimekomot@clearattribution\textbf{#3}%
-	\ifstrempty{#2}
-		{\mareimekomot@ifattribution
-			{\newline{\shiur@subtitlefont\textit{\mareimekomot@attribution}}}{}}
-		{\newline{\shiur@subtitlefont\textit{\shiur@subtitle{#2}}}}%
+	\shiur@subtitle{#2}%
 	\par}\nobreak\vspace{0.5em}\@afterheading\noindent
 	{\shiur@bodyfont\shiur@withpunct{\shiur@role}{\shiur@parts}{#4}\par}\vspace{1em}%
 }

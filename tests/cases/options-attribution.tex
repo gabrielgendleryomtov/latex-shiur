@@ -1,0 +1,20 @@
+% The attribution=off option leaves out every automatic author, but not one typed.
+\documentclass{article}
+\usepackage[attribution=off]{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{mekor}[\shulchanaruch{oh}{1:1}]
+\begin{mekorlang}{english}
+First.
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[\tur{oh}{1}]
+\begin{mekorlang}[\attribution{yaakovbenasher}]{english}
+Second.
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: 1:1First.
+%! absent: Karo
+%! expect: R. Ya’akov ben Asher, ToledoSecond.

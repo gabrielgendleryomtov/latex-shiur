@@ -1,5 +1,5 @@
 % A subtitle starting with + is added to the author from the heading's work, or
-% stands alone if there is none; {+} is a plus sign.
+% stands alone if there is none or the work was cited before; {+} is a plus sign.
 \documentclass{article}
 \usepackage{shiur}
 \setshiurfont{hebrew}{FreeSerif}
@@ -24,6 +24,11 @@ Second.
 Third.
 \end{mekorlang}
 \end{mekor}
+\begin{mekor}[\sefer{taamei}{8}]
+\begin{mekorlang}[+Transcribed]{english}
+Later.
+\end{mekorlang}
+\end{mekor}
 \begin{mekor}[\sefer{taamei}{7}]
 \begin{mekorlang}[{+}1 page]{english}
 Fourth.
@@ -35,5 +40,6 @@ Fourth.
 %! expect: תומלל מהקלטה
 %! expect: 5R. Avraham. Adapted from SefariaFirst.
 %! expect: 2aAdaptedSecond.
-%! expect: 6R. AvrahamThird.
+%! expect: 6Third.
+%! expect: 8TranscribedLater.
 %! expect: 7+1 pageFourth.
