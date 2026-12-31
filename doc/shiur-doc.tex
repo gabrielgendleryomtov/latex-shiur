@@ -130,7 +130,8 @@ title, usually names the author or the translation:
 ``\attribution{R. Asher Weiss}{Jerusalem}{5780}''. An author declared with \cs{declareauthor}
 is given by key, as \verb|\attribution{feinstein}|, ``\attribution{feinstein}'', in each
 language. And when the heading cites a work declared with its author
-(\verb|\declaresefer[author=...]|), a \env{mekorlang} without a subtitle gets the author as
+(\verb|\declaresefer[author=...]|), or a built-in work that isn't called by its author's name
+(such as the Mishnah Berurah), a \env{mekorlang} without a subtitle gets the author as
 one, so it is written once, with the work; \verb|\mareimekomotsetup{attribution=off}| stops
 that. To add to the author instead of replacing it, start the subtitle with \texttt{+}:
 \begin{Verbatim}

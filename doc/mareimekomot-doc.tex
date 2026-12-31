@@ -227,8 +227,8 @@ The Tur, the Shulḥan Arukh and the works arranged by them take a section (\tex
 (\texttt{605:1-606:2}). Besides \cs{tur} and \cs{shulchanaruch} the package has
 \cs{beityosef}, \cs{darkeimoshe}, \cs{bach} and \cs{aruchhashulchan}, and the commentaries
 \cs{shach}, \cs{taz}, \cs{magenavraham} and \cs{mishnahberurah}, whose sub-unit is the se'if
-katan. The Magen Avraham and the Mishnah Berurah cover Oraḥ Ḥayyim only, so they take just the
-reference:
+katan, and \cs{biurhalacha}, by se'if. The Magen Avraham, the Mishnah Berurah and the Biur
+Halakhah cover Oraḥ Ḥayyim only, so they take just the reference:
 \begin{examples}
 \row{\shulchanaruch{oh}{605:1}}
 \row{\tur{yd}{114}}
@@ -236,6 +236,20 @@ reference:
 \row{\darkeimoshe{oh}{605:3}}
 \row{\mishnahberurah{605:3}}
 \end{examples}
+All of these take the optional argument of \cs{tanach} and \cs{bavli} too
+(section~\ref{sec:commentaries}): the words a passage opens with, or a commentary, of which the
+package knows \texttt{rema}, for the Rema's glosses.
+\begin{Verbatim}[commandchars=+\(\)]
+\biurhalacha[dh=+texthebrew(דזר עובר בעשה), sv=dezar over be'aseh]{128:1}
+\shulchanaruch[rema]{oh}{128:1}
+\end{Verbatim}
+gives
+\begin{center}
+\biurhalacha[sv=dezar over be'aseh]{128:1}\\
+\texthebrew{\biurhalacha[dh=דזר עובר בעשה]{128:1}}\\[0.3em]
+\shulchanaruch[rema]{oh}{128:1}\\
+\texthebrew{\shulchanaruch[rema]{oh}{128:1}}
+\end{center}
 \cs{declaretursefer}\verb|[options]{\command}{Hebrew}{English}| declares more such works:
 \begin{Verbatim}[commandchars=+\(\)]
 \declaretursefer[seifkatan]{\pitcheiteshuvah}{+texthebrew(פתחי תשובה)}{Pitchei Teshuvah}
@@ -335,13 +349,15 @@ Hebrew one's, is an error.
 
 \section{Commentaries}\label{sec:commentaries}
 
-\cs{tanach} and \cs{bavli} take a commentary in their optional argument. The package knows
+\cs{tanach}, \cs{bavli} and the codes arranged like the Tur take a commentary in their optional
+argument. The package knows
 \texttt{rashi}, \texttt{ramban}, \texttt{ibnezra}, \texttt{rashbam}, \texttt{radak},
 \texttt{sforno}, \texttt{chizkuni}, \texttt{orhachaim}, \texttt{baalhaturim},
-\texttt{kliyakar}, \texttt{malbim}, \texttt{onkelos} and \texttt{yonatan}, mostly on verses,
-and \texttt{tosafot}, \texttt{rif}, \texttt{rabbeinuchananel}, \texttt{rashba},
-\texttt{ritva}, \texttt{ran}, \texttt{meiri} and \texttt{maharsha}, mostly on a daf; any of
-them works on either. \cs{declarecommentary}\verb|{keys}{Hebrew}{English}| adds more:
+\texttt{kliyakar}, \texttt{malbim}, \texttt{torahtemimah}, \texttt{onkelos} and \texttt{yonatan},
+mostly on verses, \texttt{tosafot}, \texttt{rif}, \texttt{rabbeinuchananel}, \texttt{rashba},
+\texttt{ritva}, \texttt{ran}, \texttt{meiri} and \texttt{maharsha}, mostly on a daf, and
+\texttt{rema} on the Shulḥan Arukh; any of them works on any. More are added with
+\cs{declarecommentary}:
 \begin{Verbatim}[commandchars=+\(\)]
 \declarecommentary{haamekdavar}{+texthebrew(העמק דבר)}{Ha'amek Davar}
 \end{Verbatim}
@@ -357,6 +373,8 @@ gives
 \bavli[tosafot, sv=ve'im tomar]{menachot}{69b}\\
 \texthebrew{\bavli[tosafot, dh=ואם תאמר]{menachot}{69b}}
 \end{center}
+
+\cs{sham} (section~\ref{sec:sham}) takes the same argument.
 
 \section{Ad loc}\label{sec:sham}
 
@@ -403,7 +421,7 @@ Only the year is printed.
 printed as written. A place is given in the same way.
 \end{itemize}
 
-A few authors of the built-in works are declared, for \cs{attribution}:
+These authors of the built-in works are declared:
 \begin{center}
 \small
 \begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.27\linewidth}
@@ -418,14 +436,24 @@ Keys & English & Hebrew \\
 \texttt{yaakovbenasher}, \texttt{baalhaturim} & \attribution{yaakovbenasher} & \texthebrew{\attribution{yaakovbenasher}} \\
 \texttt{yosefkaro}, \texttt{karo}, \texttt{mechaber} & \attribution{karo} & \texthebrew{\attribution{karo}} \\
 \texttt{rema}, \texttt{isserles} & \attribution{rema} & \texthebrew{\attribution{rema}} \\
+\texttt{chizkiyahbenmanoach} & \attribution{chizkiyahbenmanoach} & \texthebrew{\attribution{chizkiyahbenmanoach}} \\
+\texttt{luntschitz} & \attribution{luntschitz} & \texthebrew{\attribution{luntschitz}} \\
+\texttt{yoelsirkis}, \texttt{sirkis} & \attribution{sirkis} & \texthebrew{\attribution{sirkis}} \\
+\texttt{davidsegal} & \attribution{davidsegal} & \texthebrew{\attribution{davidsegal}} \\
+\texttt{shabtaihakohen} & \attribution{shabtaihakohen} & \texthebrew{\attribution{shabtaihakohen}} \\
+\texttt{avrahamgombiner}, \texttt{gombiner} & \attribution{gombiner} & \texthebrew{\attribution{gombiner}} \\
+\texttt{chaimibnattar}, \texttt{ibnattar} & \attribution{ibnattar} & \texthebrew{\attribution{ibnattar}} \\
 \texttt{chafetzchaim}, \texttt{yisraelmeirkagan} & \attribution{chafetzchaim} & \texthebrew{\attribution{chafetzchaim}} \\
-\texttt{yechielmichelepstein}, \texttt{epstein} & \attribution{epstein} & \texthebrew{\attribution{epstein}} \\
+\texttt{yechielepstein} & \attribution{yechielepstein} & \texthebrew{\attribution{yechielepstein}} \\
+\texttt{baruchepstein} & \attribution{baruchepstein} & \texthebrew{\attribution{baruchepstein}} \\
 \texttt{moshefeinstein}, \texttt{feinstein} & \attribution{feinstein} & \texthebrew{\attribution{feinstein}} \\
 \bottomrule
 \end{tabular}
 \end{center}
-The built-in works don't name them, so citing Rashi doesn't add his dates to every heading; a
-document attaches one where it wants it (below).
+A built-in work by one author names the author, for a source's heading (below), unless the work
+is called by the author's name: the Mishnah Berurah gives R. Yisrael Meir Kagan, but Rashi and the
+Ritva give nothing. Where sources disagree about a year, it has ``c.'' before it. A document that
+wants other details declares the author again.
 
 \cs{attribution}\verb|{who}{where}{when}|, with three arguments, gives them as written,
 leaving out any that is empty: \verb|\attribution{who}{}{when}| is ``who, when''.
@@ -442,14 +470,16 @@ when the work was published, which replace the author's place:
   {taameihaminhagim}{+texthebrew(טעמי המנהגים)}{Ta'amei haMinhagim}{ #S}
 \declarecommentary[author=rashi]{rashi}{+texthebrew(רש״י)}{Rashi}
 \end{Verbatim}
-A reference to such a work remembers its author, for a package that typesets sources to give
+(The last gives Rashi's dates and place, which the package leaves out.) A reference to such a work remembers its author, for a package that typesets sources to give
 under the source's heading (section~\ref{sec:packages}). In \texttt{shiur}, a source whose
 heading is \verb|\sefer{taameihaminhagim}{p. 500}| is headed
 \begin{center}
 \textbf{Ta'amei haMinhagim p. 500}\\
 \textit{R. Avraham Yitzḥak Sperling, Lvov, 1890--91}
 \end{center}
-in English, and the same in Hebrew. A subtitle the source gives itself wins, and
+in English, and the same in Hebrew. A commentary gives its own
+author, not that of the work it is on, and a heading that cites works by different authors gives
+none. A subtitle the source gives itself wins, and
 \texttt{attribution=off} turns this off.
 
 \section{Dates}\label{sec:dates}
