@@ -114,7 +114,36 @@ current group, say what to show:
 	background's).
 \end{description}
 Each copy of a text is set the way its own options say; nothing produces versions by itself. To
-show a passage in colour and then each strand alone, include it once for each.
+show a passage in colour and then each strand alone, include it once for each, or put the whole
+\texttt{teudot} environment (or \texttt{mekorlang}) in a macro and use that.
+
+\subsection{Several divisions of one text}\label{sec:divisions}
+
+Scholars divide the same text differently. One copy of it can carry all their divisions, so that
+a correction is made once. Declare each division, name it in the markers, and choose one with
+\texttt{division=}:
+\begin{Verbatim}
+\declaredivision[name=Documentary Hypothesis]{dh}
+\declaredivision[name=Supplementary Hypothesis]{sh}
+...
+\teudah{dh=j, sh=e} Jacob left Beer-sheba, \teudah{sh=j} and set out for Haran.
+\end{Verbatim}
+\begin{itemize}
+\item A marker switches strand only in the divisions it names, and the others carry on: here
+	everything is J's in \texttt{dh}. \verb|\teudah{dh=}| ends a strand.
+\item \verb|\teudotsetup{division=dh}| shows the text by that division, and \texttt{show=},
+	\texttt{others=} and the rest work on its strands. They can be typed together:
+\begin{Verbatim}
+\teudotsetup{division=dh, show=j, others=grey}
+\end{Verbatim}
+\item With no division chosen, the text is plain, exactly as if it had no markers.
+\item A marker that names no division, \verb|\teudah{j}|, counts whichever is chosen, and if
+	none is.
+\item A division or strand that hasn't been declared is an error, even in a division that isn't
+	being shown.
+\end{itemize}
+A marker for another division can come anywhere, even inside a word, without changing how the
+text is set.
 
 \subsection{Overlays}
 
