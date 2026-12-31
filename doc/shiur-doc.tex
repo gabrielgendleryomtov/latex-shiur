@@ -148,7 +148,7 @@ the work has no author. For a subtitle that really starts with a plus sign, type
 With the option \texttt{sidebyside}, a Hebrew \env{mekorlang} and the English one after it are set
 in two columns, the Hebrew on the right and a little narrower, as it is shorter. This saves space on handouts
 and slides. \texttt{sidebyside=slides} and \texttt{sidebyside=handouts} do it in only one of the two.
-\cs{sidebyside} and \cs{nosidebyside} inside a \env{mekor} change one source, and in the preamble all of them.
+\cs{sidebyside} and \cs{aboveandbelow} inside a \env{mekor} change one source, and in the preamble all of them.
 \begin{itemize}
 \item A text with no translation, or whose translation is left out, has the full width. If two
 	Hebrew texts come before the English one, the second is beside it.
@@ -226,6 +226,14 @@ no further: \verb|``May the \LORD\ bless you \etc''| gives ``May the \LORD\ bles
 Hebrew it is \texthebrew{וגו׳} in a \texttt{mikra} \texttt{mekorlang} and \texthebrew{וכו׳} in any
 other; \verb|\etc[verse]| and \verb|\etc[text]| choose. No space follows it, so it can come
 straight before a closing quotation mark or a comma.
+
+\subsection{Alternative readings}
+
+\cs{inami} (\texthebrew{אי נמי}, ``or else'') gives more than one reading of a word, usually in a
+translation: \verb|a day of \inami{frivolity}{indecency}| gives ``a day of \inami{frivolity}{indecency}''.
+There can be more than two, \verb|\inami{regulars}{sticklers}{obsessive ones}|, with no spaces between the
+braces. All of them are always shown. No line starts with a slash, and \texttt{autobreak} never
+splits them over two slides.
 
 \subsection{Names of God}\label{sec:shem}
 
