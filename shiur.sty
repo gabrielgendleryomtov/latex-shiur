@@ -1081,8 +1081,9 @@
 		% Hebrew is shorter than its translation: at equal widths, about half as long
 		\dim_set:Nn \l__shiur_right_dim { ( \linewidth - 1.5em ) * 2 / 5 }
 		\dim_set:Nn \l__shiur_left_dim { \linewidth - 1.5em - \l__shiur_right_dim }
-		\group_begin: \exp_after:wN \shiur@putlang \l__shiur_side_tl \group_end:
-		\group_begin: \shiur@putlang #1 \group_end:
+		\exp_after:wN \__shiur_side_store:nnnnn \exp_after:wN 1 \l__shiur_side_tl
+		\__shiur_side_store:nnnnn 2 #1
+		\__shiur_side_paragraphs:
 		\__shiur_put_pair:
 		\__shiur_put_footnotes:
 		\group_end:
@@ -1152,50 +1153,384 @@
 \box_new:N \l__shiur_side_box
 \box_new:N \l__shiur_left_box
 \box_new:N \l__shiur_right_box
-\cs_new_protected:Npn \__shiur_put_pair:
+% The columns are in rows, so that paragraphs start level: one for each paragraph, if both
+% languages have as many. \shiur@newrow and \shiur@cutrow in their texts end a row; the
+% columns are set whole, and then taken apart there. A row that doesn't fit on its page is
+% cut in two at a place that matches (see autobreak), and only if there is none are the
+% columns cut wherever the page ends.
+\seq_new:N \l__shiur_rows_seq
+\seq_new:N \l__shiur_rows_old_seq
+\seq_new:N \l__shiur_rows_parts_seq
+\seq_new:N \l__shiur_rows_breaks_seq
+\seq_new:N \l__shiur_rows_free_seq
+\tl_new:N \l__shiur_row_tl
+\int_new:N \l__shiur_rows_int
+\int_new:N \l__shiur_row_int
+\int_new:N \l__shiur_row_parts_int
+\bool_new:N \l__shiur_rows_guess_bool
+\bool_new:N \l__shiur_rows_ok_bool
+\dim_new:N \l__shiur_used_dim
+\dim_new:N \l__shiur_rowskip_dim
+\cs_new_protected:Npn \shiur@newrow { \par \penalty -10000 \scan_stop: }
+% (in one language the place may be the start of a paragraph)
+\cs_new_protected:Npn \shiur@cutrow
 	{
-		\hbox_set:Nn \l__shiur_side_box
-			{ \__shiur_side_row:NN \g__shiur_left_head_box \g__shiur_right_head_box }
-		\skip_zero:N \parskip
-		\dim_set:Nn \l__shiur_room_dim
+		\par \penalty -10000 \scan_stop:
+		\peek_remove_spaces:n { \peek_meaning:NF \par { \noindent } }
+	}
+% #1 1 for the Hebrew, 2 for the translation, then the arguments of the mekorlang
+\cs_new_protected:Npn \__shiur_side_store:nnnnn #1 #2 #3 #4 #5
+	{
+		\tl_set:cn { l__shiur_side_#1_args_tl } { {#2} {#3} {#4} }
+		\tl_set:cn { l__shiur_side_#1_text_tl } {#5}
+		\tl_set:cn { l__shiur_flow_language_#1_tl } {#3}
+	}
+% A row is {mark before it}{{Hebrew}{translation}}.
+\cs_new_protected:Npn \__shiur_side_paragraphs:
+	{
+		\int_set:Nn \l__shiur_flow_langs_int { 2 }
+		\tl_set:Ne \l__shiur_flow_item_tl
+			{ { \exp_not:v { l__shiur_side_1_text_tl } } { \exp_not:v { l__shiur_side_2_text_tl } } }
+		\seq_clear:N \l__shiur_rows_seq
+		\bool_set_false:N \l__shiur_flow_ok_bool
+		\tl_if_in:cnT { l__shiur_side_1_text_tl } { \par }
 			{
-				\dim_max:nn
-					{ \box_ht_plus_dp:N \g__shiur_left_text_box } { \box_ht_plus_dp:N \g__shiur_right_text_box }
-				+ \box_ht_plus_dp:N \l__shiur_side_box + 1.5\baselineskip
+				\tl_if_in:cnT { l__shiur_side_2_text_tl } { \par }
+					{
+						\tl_set:Nn \l__shiur_flow_rank_tl { 0 }
+						\__shiur_flow_pieces:n { paragraph }
+						\__shiur_flow_match:n { 0 }
+					}
 			}
-		\bool_lazy_or:nnTF
-			{ \legacy_if_p:n { shiur@beamer } } { \mode_if_inner_p: }
-			{ \__shiur_put_whole: }
+		\bool_if:NTF \l__shiur_flow_ok_bool
+			{ \seq_map_inline:Nn \l__shiur_flow_items_seq { \__shiur_side_add_row:nn ##1 } }
+			{ \__shiur_side_one_row: }
+	}
+\cs_new_protected:Npn \__shiur_side_one_row:
+	{
+		\seq_clear:N \l__shiur_rows_seq
+		\seq_put_right:Ne \l__shiur_rows_seq
+			{ { } { { \exp_not:v { l__shiur_side_1_text_tl } } { \exp_not:v { l__shiur_side_2_text_tl } } } }
+	}
+% #1 rank (not needed), #2 the texts. (On slides, a break between two paragraphs is enough.)
+\cs_new_protected:Npn \__shiur_side_add_row:nn #1 #2
+	{
+		\seq_if_empty:NTF \l__shiur_rows_seq
+			{ \seq_put_right:Nn \l__shiur_rows_seq { { } {#2} } }
 			{
-				% how much of the page is left
-				\penalty \c_zero_int
-				\dim_compare:nNnTF \l__shiur_room_dim > { \__shiur_page_room: }
-					{ \__shiur_put_split: } { \__shiur_put_whole: }
+				\bool_lazy_and:nnTF
+					{ \legacy_if_p:n { shiur@beamer } }
+					{ \l__shiur_side_break_bool }
+					{ \seq_put_right:Nn \l__shiur_rows_seq { { } {#2} } }
+					{ \seq_put_right:Nn \l__shiur_rows_seq { { \shiur@newrow } {#2} } }
+			}
+		\bool_set_false:N \l__shiur_side_break_bool
+		\str_if_in:nnT {#2} { mekorbreak }
+			{
+				\exp_args:Ne \__shiur_side_ends:n { \tl_item:nn {#2} { 1 } }
 			}
 	}
+\bool_new:N \l__shiur_side_break_bool
+\cs_new_protected:Npn \__shiur_side_ends:n #1
+	{
+		\regex_match:nnT { \c{mekorbreak} \*? (?: \s | \c{par} )* \Z } {#1}
+			{ \bool_set_true:N \l__shiur_side_break_bool }
+	}
+% #1 1 or 2: the text of its column, with the marks
+\cs_new:Npn \__shiur_side_text:n #1 { \seq_map_tokens:Nn \l__shiur_rows_seq { \__shiur_side_text:nn {#1} } }
+\cs_new:Npn \__shiur_side_text:nn #1 #2 { \__shiur_side_text:nnn {#1} #2 }
+\cs_new:Npn \__shiur_side_text:nnn #1 #2 #3 { \exp_not:n {#2} \tl_item:nn {#3} {#1} }
+
+% Sets both columns, and takes them apart into a box for each row.
+\cs_new_protected:Npn \__shiur_side_set:
+	{
+		\int_step_inline:nn { 2 }
+			{
+				\tl_set:Ne \l__shiur_side_tl
+					{ \exp_not:v { l__shiur_side_##1_args_tl } { \__shiur_side_text:n {##1} } }
+				\group_begin: \exp_after:wN \shiur@putlang \l__shiur_side_tl \group_end:
+			}
+		\int_set:Nn \l__shiur_rows_int { \seq_count:N \l__shiur_rows_seq }
+		\bool_set_true:N \l__shiur_rows_ok_bool
+		\__shiur_side_split:n { left }
+		% (a slide has only some of the source's rows, but as many in each column)
+		\legacy_if:nT { shiur@beamer } { \int_set_eq:NN \l__shiur_rows_int \g__shiur_side_rows_int }
+		\__shiur_side_split:n { right }
+	}
+\int_new:N \g__shiur_side_rows_int
+\cs_new_protected:Npn \__shiur_side_split:n #1
+	{
+		\group_begin:
+		\skip_set:Nn \splittopskip { 0.7\baselineskip }
+		\dim_set_eq:NN \splitmaxdepth \c_max_dim
+		\int_set_eq:NN \vbadness \c_max_int
+		\dim_set_eq:NN \vfuzz \c_max_dim
+		\int_zero:N \l__shiur_row_int
+		\bool_do_until:nn { \box_if_empty_p:c { g__shiur_#1_text_box } }
+			{
+				\int_incr:N \l__shiur_row_int
+				\box_if_exist:cF { g__shiur_#1_row_ \int_use:N \l__shiur_row_int _box }
+					{ \box_new:c { g__shiur_#1_row_ \int_use:N \l__shiur_row_int _box } }
+				\int_compare:nNnTF \l__shiur_row_int < \l__shiur_rows_int
+					{
+						\vbox_set_split_to_ht:Ncn \l_tmpa_box { g__shiur_#1_text_box } { \c_max_dim }
+						% (without the glue that filled it to that height)
+						\vbox_gset:cn { g__shiur_#1_row_ \int_use:N \l__shiur_row_int _box }
+							{ \vbox_unpack_drop:N \l_tmpa_box }
+					}
+					{
+						\box_gset_eq:cc { g__shiur_#1_row_ \int_use:N \l__shiur_row_int _box } { g__shiur_#1_text_box }
+						\box_gclear:c { g__shiur_#1_text_box }
+					}
+			}
+		\int_gset_eq:NN \g__shiur_side_rows_int \l__shiur_row_int
+		\group_end:
+		\int_compare:nNnF \g__shiur_side_rows_int = \l__shiur_rows_int
+			{
+				\bool_lazy_and:nnF { \legacy_if_p:n { shiur@beamer } } { \str_if_eq_p:nn {#1} { left } }
+					{ \bool_set_false:N \l__shiur_rows_ok_bool }
+			}
+	}
+\cs_generate_variant:Nn \vbox_set_split_to_ht:NNn { Nc }
+\cs_new:Npn \__shiur_row_height:n #1
+	{
+		\dim_max:nn
+			{ \box_ht_plus_dp:c { g__shiur_left_row_#1_box } } { \box_ht_plus_dp:c { g__shiur_right_row_#1_box } }
+	}
+% The same, only to measure it: nothing it changes may stay changed.
+\seq_new:N \l__shiur_side_authored_seq
+\seq_new:N \l__shiur_side_waiting_seq
+\tl_new:N \l__shiur_side_waiting_tl
+\tl_new:N \l__shiur_side_waitlang_tl
+\tl_new:N \l__shiur_side_footnotes_tl
+\int_new:N \l__shiur_side_lang_int
+\cs_new_protected:Npn \__shiur_side_save:
+	{
+		\__shiur_save_state:n { side }
+		\__shiur_map_counters:N \__shiur_note_counter:n
+		\seq_set_eq:NN \l__shiur_side_authored_seq \g__shiur_authored_seq
+		\seq_set_eq:NN \l__shiur_side_waiting_seq \g__shiur_waiting_seq
+		\tl_set_eq:NN \l__shiur_side_waiting_tl \g__shiur_waiting_tl
+		\tl_set_eq:NN \l__shiur_side_waitlang_tl \g__shiur_waitlang_tl
+		\tl_set_eq:NN \l__shiur_side_footnotes_tl \g__shiur_footnotes_tl
+		\int_set_eq:NN \l__shiur_side_lang_int \g__shiur_lang_int
+	}
+\cs_new_protected:Npn \__shiur_side_restore:
+	{
+		\seq_gset_eq:NN \g__shiur_authored_seq \l__shiur_side_authored_seq
+		\seq_gset_eq:NN \g__shiur_waiting_seq \l__shiur_side_waiting_seq
+		\tl_gset_eq:NN \g__shiur_waiting_tl \l__shiur_side_waiting_tl
+		\tl_gset_eq:NN \g__shiur_waitlang_tl \l__shiur_side_waitlang_tl
+		\tl_gset_eq:NN \g__shiur_footnotes_tl \l__shiur_side_footnotes_tl
+		\int_gset_eq:NN \g__shiur_lang_int \l__shiur_side_lang_int
+		\__shiur_map_counters:N \__shiur_flow_reset_counter:n
+		\__shiur_restore_state:n { side }
+	}
+\cs_new_protected:Npn \__shiur_side_trial:
+	{
+		\__shiur_side_save:
+		\group_begin:
+		\cs_set_eq:NN \shiur@ifnew \use_none:n
+		\cs_set_eq:NN \label \use_none:n
+		\dim_set_eq:NN \hfuzz \c_max_dim
+		\int_set_eq:NN \hbadness \c_max_int
+		\__shiur_side_set:
+		\exp_args:NNNe \group_end:
+		\bool_set:Nn \l__shiur_rows_ok_bool { \bool_if_p:n { \bool_if:NTF \l__shiur_rows_ok_bool { \c_true_bool } { \c_false_bool } } }
+		\__shiur_side_restore:
+		\int_set:Nn \l__shiur_rows_int { \seq_count:N \l__shiur_rows_seq }
+	}
+
+\cs_new_protected:Npn \__shiur_put_pair:
+	{
+		\seq_clear:N \l__shiur_rows_breaks_seq
+		\seq_clear:N \l__shiur_rows_free_seq
+		\bool_set_false:N \l__shiur_rows_guess_bool
+		\bool_lazy_or:nnTF
+			{ \legacy_if_p:n { shiur@beamer } } { \mode_if_inner_p: }
+			{
+				% (every slide does this, so not twice if it needn't)
+				\__shiur_side_save:
+				\__shiur_side_set:
+				\bool_if:NF \l__shiur_rows_ok_bool
+					{ \__shiur_side_restore: \__shiur_side_one_row: \__shiur_side_set: }
+			}
+			{
+				\penalty \c_zero_int
+				\__shiur_side_trial:
+				\bool_if:NF \l__shiur_rows_ok_bool { \__shiur_side_one_row: \__shiur_side_trial: }
+				\__shiur_side_plan:
+				\__shiur_side_set:
+			}
+		\hbox_set:Nn \l__shiur_side_box
+			{ \__shiur_side_row:NN \g__shiur_left_head_box \g__shiur_right_head_box }
+		\dim_set:Nn \l__shiur_rowskip_dim { \parskip }
+		\skip_zero:N \parskip
+		\seq_if_in:NnT \l__shiur_rows_breaks_seq { 1 } { \newpage }
+		\noindent \box_use_drop:N \l__shiur_side_box \par \nobreak
+		\skip_vertical:n { 0.5em }
+		\int_step_function:nN \l__shiur_rows_int \__shiur_put_row:n
+		\bool_if:NT \l__shiur_rows_guess_bool
+			{ \shiur@breakwarning { a~page~break~placed~by~guesswork:~check~that~its~languages~match } }
+	}
+\cs_new_protected:Npn \__shiur_put_row:n #1
+	{
+		\int_compare:nNnT {#1} > 1
+			{
+				\seq_if_in:NnTF \l__shiur_rows_breaks_seq {#1}
+					{ \newpage }
+					{ \penalty \c_zero_int \skip_vertical:n { \l__shiur_rowskip_dim } }
+			}
+		\seq_if_in:NnTF \l__shiur_rows_free_seq {#1}
+			{
+				\box_gset_eq:Nc \g__shiur_left_text_box { g__shiur_left_row_#1_box }
+				\box_gset_eq:Nc \g__shiur_right_text_box { g__shiur_right_row_#1_box }
+				\dim_set:Nn \l__shiur_room_dim { \__shiur_page_room: - \baselineskip }
+				\__shiur_split_columns:
+			}
+			{ \noindent \exp_args:Ncc \__shiur_side_row:NN { g__shiur_left_row_#1_box } { g__shiur_right_row_#1_box } \par }
+	}
+
+% Where the pages will end. \l__shiur_room_dim is what is left of the page.
+\cs_new_protected:Npn \__shiur_side_plan:
+	{
+		\dim_set:Nn \l__shiur_used_dim
+			{
+				\dim_max:nn { \box_ht_plus_dp:N \g__shiur_left_head_box } { \box_ht_plus_dp:N \g__shiur_right_head_box }
+				+ 0.5em + 1.5\baselineskip
+			}
+		\dim_set:Nn \l__shiur_room_dim { \__shiur_page_room: - \l__shiur_used_dim }
+		\int_set:Nn \l__shiur_row_int { 1 }
+		\int_do_while:nNnn \l__shiur_row_int < { \l__shiur_rows_int + 1 }
+			{ \__shiur_side_plan_row: }
+	}
+\cs_new_protected:Npn \__shiur_side_plan_row:
+	{
+		\dim_compare:nNnTF { \__shiur_row_height:n { \int_use:N \l__shiur_row_int } } > \l__shiur_room_dim
+			{
+				\__shiur_side_cut_row:
+				\bool_if:NTF \l__shiur_rows_ok_bool
+					{ \int_incr:N \l__shiur_row_int \__shiur_side_plan_break: }
+					{
+						% nowhere to cut it: a new page, or if that leaves too much empty, wherever this one ends
+						\seq_if_in:NVTF \l__shiur_rows_breaks_seq \l__shiur_row_int
+							{ \use_i:nn }
+							{ \dim_compare:nNnTF \l__shiur_room_dim > { 0.35\vsize } }
+							{
+								\seq_put_right:NV \l__shiur_rows_free_seq \l__shiur_row_int
+								\dim_sub:Nn \l__shiur_room_dim { \__shiur_row_height:n { \int_use:N \l__shiur_row_int } }
+								\dim_while_do:nNnn \l__shiur_room_dim < { 0pt }
+									{ \dim_add:Nn \l__shiur_room_dim { \vsize - \baselineskip } }
+								\int_incr:N \l__shiur_row_int
+							}
+							{ \__shiur_side_plan_break: }
+					}
+			}
+			{
+				\dim_sub:Nn \l__shiur_room_dim
+					{ \__shiur_row_height:n { \int_use:N \l__shiur_row_int } + \parskip + \lineskip }
+				\int_incr:N \l__shiur_row_int
+			}
+	}
+% a page ends before row \l__shiur_row_int
+\cs_new_protected:Npn \__shiur_side_plan_break:
+	{
+		\seq_put_right:NV \l__shiur_rows_breaks_seq \l__shiur_row_int
+		\dim_set:Nn \l__shiur_room_dim { \vsize - 1.5\baselineskip }
+		\int_compare:nNnT \l__shiur_row_int = 1
+			{ \dim_sub:Nn \l__shiur_room_dim { \l__shiur_used_dim } }
+	}
+\cs_new:Npn \__shiur_side_texts:nn #1 #2 { \exp_not:n {#2} }
+% Cuts row \l__shiur_row_int, so that as much as possible of it fits.
+\cs_new_protected:Npn \__shiur_side_cut_row:
+	{
+		\bool_set_false:N \l__shiur_rows_ok_bool
+		\dim_compare:nNnT \l__shiur_room_dim > { 3\baselineskip }
+			{
+				\tl_set:Ne \l__shiur_row_tl { \seq_item:Nn \l__shiur_rows_seq \l__shiur_row_int }
+				\tl_set:Ne \l__shiur_flow_item_tl { \exp_after:wN \__shiur_side_texts:nn \l__shiur_row_tl }
+				\tl_set:Nn \l__shiur_flow_rank_tl { 0 }
+				\bool_set_false:N \l__shiur_flow_ok_bool
+				\tl_clear:N \l__shiur_flow_guess_tl
+				\__shiur_flow_pieces:n { verse }
+				\__shiur_flow_match:n { 1 }
+				\bool_if:NF \l__shiur_flow_ok_bool
+					{ \__shiur_flow_pieces:n { sentence } \__shiur_flow_guess:n { sentence } }
+				\bool_if:NT \l__shiur_flow_ok_bool { \__shiur_side_cut_parts: }
+			}
+	}
+\cs_new_protected:Npn \__shiur_side_cut_parts:
+	{
+		\seq_set_eq:NN \l__shiur_rows_parts_seq \l__shiur_flow_items_seq
+		\seq_set_eq:NN \l__shiur_rows_old_seq \l__shiur_rows_seq
+		% how many parts should fit, and then fewer until they do
+		\int_set:Nn \l__shiur_row_parts_int
+			{
+				\int_min:nn { \seq_count:N \l__shiur_rows_parts_seq - 1 }
+					{
+						\fp_eval:n
+							{
+								ceil ( \seq_count:N \l__shiur_rows_parts_seq * \dim_to_fp:n { \l__shiur_room_dim }
+								/ \dim_to_fp:n { \__shiur_row_height:n { \int_use:N \l__shiur_row_int } } ) + 1
+							}
+					}
+			}
+		\bool_until_do:nn { \l__shiur_rows_ok_bool || \int_compare_p:nNn \l__shiur_row_parts_int < 1 }
+			{
+				\__shiur_side_try_parts:
+				\int_decr:N \l__shiur_row_parts_int
+			}
+		\bool_if:NTF \l__shiur_rows_ok_bool
+			{ \tl_if_empty:NF \l__shiur_flow_guess_tl { \bool_set_true:N \l__shiur_rows_guess_bool } }
+			{
+				\seq_set_eq:NN \l__shiur_rows_seq \l__shiur_rows_old_seq
+				\__shiur_side_trial:
+				\bool_set_false:N \l__shiur_rows_ok_bool
+			}
+	}
+\cs_new_protected:Npn \__shiur_side_try_parts:
+	{
+		\seq_clear:N \l__shiur_rows_seq
+		\seq_map_indexed_inline:Nn \l__shiur_rows_old_seq
+			{
+				\int_compare:nNnTF {##1} = \l__shiur_row_int
+					{
+						\seq_put_right:Ne \l__shiur_rows_seq
+							{
+								{ \exp_not:o { \use_i:nn ##2 } }
+								{ \__shiur_side_parts:nnn { 1 } { 1 } { \l__shiur_row_parts_int } \__shiur_side_parts:nnn { 2 } { 1 } { \l__shiur_row_parts_int } }
+							}
+						\seq_put_right:Ne \l__shiur_rows_seq
+							{
+								{ \exp_not:N \shiur@cutrow }
+								{
+									\__shiur_side_parts:nnn { 1 } { \l__shiur_row_parts_int + 1 } { \seq_count:N \l__shiur_rows_parts_seq }
+									\__shiur_side_parts:nnn { 2 } { \l__shiur_row_parts_int + 1 } { \seq_count:N \l__shiur_rows_parts_seq }
+								}
+							}
+					}
+					{ \seq_put_right:Nn \l__shiur_rows_seq {##2} }
+			}
+		\__shiur_side_trial:
+		\bool_if:NT \l__shiur_rows_ok_bool
+			{
+				\dim_compare:nNnT { \__shiur_row_height:n { \int_use:N \l__shiur_row_int } } > \l__shiur_room_dim
+					{ \bool_set_false:N \l__shiur_rows_ok_bool }
+			}
+	}
+% #1 1 or 2, #2 first, #3 last: that column's text of those parts, in braces
+\cs_new:Npn \__shiur_side_parts:nnn #1 #2 #3
+	{ { \int_step_tokens:nnnn {#2} { 1 } {#3} { \__shiur_side_part:nn {#1} } } }
+\cs_new:Npn \__shiur_side_part:nn #1 #2
+	{ \exp_args:Ne \__shiur_side_part:nnn { \seq_item:Nn \l__shiur_rows_parts_seq {#2} } {#1} }
+\cs_new:Npn \__shiur_side_part:nnn #1 #2 { \__shiur_side_part:nnnn #1 {#2} }
+\cs_new:Npn \__shiur_side_part:nnnn #1 #2 #3 { \tl_item:nn {#2} {#3} }
 \cs_new:Npn \__shiur_page_room:
 	{
 		\dim_compare:nNnTF \pagegoal = \maxdimen
 			{ \vsize } { \dim_eval:n { \pagegoal - \pagetotal } }
 	}
-\cs_new_protected:Npn \__shiur_put_whole:
-	{
-		\noindent \box_use_drop:N \l__shiur_side_box \par \nobreak
-		\skip_vertical:n { 0.5em }
-		\noindent \__shiur_side_row:NN \g__shiur_left_text_box \g__shiur_right_text_box \par
-	}
-% over two pages or more, both columns are cut at the foot of each
-\cs_new_protected:Npn \__shiur_put_split:
-	{
-		\dim_compare:nNnT
-			{ \box_ht_plus_dp:N \l__shiur_side_box + 5\baselineskip } > { \__shiur_page_room: }
-			{ \newpage }
-		\dim_set:Nn \l__shiur_room_dim
-			{ \__shiur_page_room: - \box_ht_plus_dp:N \l__shiur_side_box - 1.5\baselineskip }
-		\noindent \box_use_drop:N \l__shiur_side_box \par \nobreak
-		\skip_vertical:n { 0.5em }
-		\__shiur_split_columns:
-	}
+% A row with nowhere to cut it: both columns are cut at the foot of the page.
 \cs_new_protected:Npn \__shiur_split_columns:
 	{
 		\skip_set:Nn \splittopskip { 0.7\baselineskip }
@@ -1963,7 +2298,7 @@
 				\tl_set:Ne \l__shiur_flow_piece_tl { \exp_args:NV \__shiur_flow_item:nn \l__shiur_flow_item_tl {##1} }
 				\str_case:nn {#1}
 					{
-						{ paragraph } { \__shiur_flow_mark:Nn \c__shiur_flow_paragraph_regex { \c{shiur@cut} \c{shiur@keep} \0 } }
+						{ paragraph } { \tl_replace_all:Nnn \l__shiur_flow_piece_tl { \par } { \shiur@cut \shiur@keep \par } }
 						{ verse } { \__shiur_flow_mark:Nn \c__shiur_flow_verse_regex { \c{shiur@cut} \c{shiur@keep} \0 } }
 						{ sentence }
 							{

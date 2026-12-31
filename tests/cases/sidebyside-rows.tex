@@ -1,0 +1,35 @@
+% sidebyside on a handout: paragraphs start level, and a page ends at the same verse in both.
+\documentclass{article}
+\usepackage[sidebyside]{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\newcommand{\four}[1]{#1#1#1#1}
+\newcommand{\h}{\four{\four{\four{אבג }}}}
+\newcommand{\e}{\four{\four{\four{words }}}}
+\begin{document}
+\begin{mekor}[Rows]
+\begin{mekorlang}{hebrew}
+ראש
+
+שני \h\h
+\end{mekorlang}
+\begin{mekorlang}{english}
+FIRST \e
+
+SECOND
+\end{mekorlang}
+\end{mekor}
+\begin{mekor}[Verses]
+\begin{mekorlang}{hebrew}
+\pasuk[1:1] \h \pasuk \h \pasuk \h \pasuk \h \pasuk \h \pasuk \h
+\end{mekorlang}
+\begin{mekorlang}{english}
+\pasuk[1:1] \e \pasuk \e \pasuk \e \pasuk \e \pasuk \e \pasuk LAST\footnote{Kept once} \e
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! pages: 2
+%! page 1: SECOND
+%! page 1: (1:1)
+%! page 2: LAST
+%! page 2: Kept once
