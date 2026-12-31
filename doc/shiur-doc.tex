@@ -314,7 +314,69 @@ to follow it.
 
 Slides leave the notes out, even with \texttt{maggidshiur} (the package warns that it ignores
 the option there): they are shown to everyone, and notes beside the sources would crowd them
-off the slide. Present with the slides and keep the handout with the notes in front of you.
+off the slide. Present with the slides and keep the handout with the notes in front of you, or
+have the notes and the slides together, as follows.
+
+\subsection{Notes for slides}
+
+A separate document can put each page of the finished slides together with the notes that go
+with it, from the same body:
+
+\begin{Verbatim}
+\documentclass[11pt]{article}
+\usepackage{beamerarticle}
+\usepackage[slidenotes=screen, deck=wheat_beamer]{shiur}
+
+\input{wheat_body}
+\end{Verbatim}
+
+Here \texttt{deck} names the PDF of the slides, which must be compiled first (\texttt{buildshiur}
+compiles them in the right order). The body is read for its preamble, and its text is replaced by
+the slides and notes.
+\begin{itemize}
+\item \texttt{slidenotes=screen} puts the notes to the right of the slide, on a page twice as wide.
+	The program \texttt{pdfpc} shows the left half on the projector and the right half on your own
+	screen: \texttt{pdfpc -{}-notes=right wheat\_pdfpc.pdf}.
+\item \texttt{slidenotes=paper} is for printing: a page for each slide, with its notes under it.
+	Slides print the names of God in full, which paper shouldn't, so this needs the slides made
+	again with \texttt{shemot=substitute}. \texttt{buildshiur} does that by itself; if you compile
+	without it, the package warns you.
+\end{itemize}
+Notes too long for their page run on to another with the same slide, so the audience sees no change.
+They are cut between paragraphs or items if possible.
+
+A \env{hearah} goes with the first slide of the source it is in or, if it is between sources, of the
+last source or frame before it. \cs{shekef} (\texthebrew{שקף}, a slide) moves the notes on to another
+slide of the same source, up to the next \cs{shekef}:
+
+\begin{Verbatim}
+\begin{hearah}
+\begin{enumerate}
+\item Why does Yaakov see a ladder?
+\item He falls asleep, \shekef{16} and then he wakes up.
+\item \shekef{slide=last} What has changed by the end?
+\end{enumerate}
+\end{hearah}
+\end{Verbatim}
+
+\begin{center}
+\begin{tabular}{@{}lp{0.62\textwidth}@{}}
+\toprule
+\cs{shekef} & The slide \\
+\midrule
+\verb|\shekef{12}| & The first that shows verse 12, as numbered by \cs{pasuk}; also
+	\verb|{28:12}| or \verb|{verse=28:12}|. \\
+\verb|\shekef{slide=2}| & The second; \verb|{slide=last}| is the last. \\
+\verb|\shekef{step=j}| & In a source shown in steps (see \texttt{teudot}'s manual), the first of
+	that step, by its strands or its number; \verb|{step=whole}| is the whole text after them. The
+	step stays until another is given, and can be combined: \verb|{step=j, verse=12}|. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A list can be cut anywhere and its numbers go on. A sentence cut in the middle, like the second item
+above, gets an ellipsis on each side of the cut. The handouts ignore \cs{shekef}, and
+\texttt{buildshiur} reports one that names a verse, slide or step that isn't there.
 
 \section{Options}
 
@@ -325,6 +387,8 @@ Option & Effect \\
 \midrule
 \texttt{talmid} & Leave out the notes. This is the default. \\
 \texttt{maggidshiur} & Print the notes. \\
+\texttt{slidenotes=screen}, \texttt{=paper} & Put the slides of the PDF named by \texttt{deck=}
+	together with their notes (see \textit{Notes for slides}). \\
 \texttt{translations=false} & Leave out each English \env{mekorlang} that follows a
 	Hebrew one in the same source. Sources written in English, with no Hebrew before
 	them, stay. \\
@@ -355,11 +419,14 @@ makes a folder \texttt{wheat} holding
 \item \texttt{wheat\_body.tex}, the content, with a sample section;
 \item \texttt{wheat.tex}, the participants' handout;
 \item \texttt{wheat\_presenter\_notes.tex}, the handout with the notes;
-\item \texttt{wheat\_beamer.tex}, the slides.
+\item \texttt{wheat\_beamer.tex}, the slides;
+\item \texttt{wheat\_pdfpc.tex}, the slides with the notes beside them, to present with
+	\texttt{pdfpc}.
 \end{itemize}
 Its options:
 \begin{description}
 \item[\texttt{--hebrew-only}, \texttt{--large-print}] add those versions of the handout;
+\item[\texttt{--presenter-pages}] adds the slides with the notes under them, to print;
 \item[\texttt{--title}, \texttt{--author}, \texttt{--font}] set the title, the author and the
 	Hebrew font (the title is otherwise made from the name);
 \item[\texttt{--here}] puts the files in the current folder rather than a new one.

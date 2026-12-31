@@ -82,7 +82,8 @@ handouts (`slides` or `handouts` limits it to one).
 | `\shem{key}{word}`, `\shemsetup` | Marks a name of God in Hebrew, typed as in the source, so that it can be substituted on paper to avoid genizah: `tetragrammaton` (ה׳), `adonai` (אד-ני), `el` (א-ל), `eloah` and `elohim` (ה becomes ק), `shaddai` (ש-די), `tzevaot` (צבקות), `yah` (י-ה), `ehyeh` (אהי-ה). `\shemsetup{el=2, elohim=ה>ק, shaddai=full}` changes a rule: a number is a hyphen after that letter, `x>y` a letter swapped, `full` the word as typed, anything else fixed text. Slides print names in full and everything else substitutes; the option `shemot=full` or `shemot=substitute` chooses. |
 | `\etc` | Cuts a quotation short within a source: "..." in English, and in Hebrew וגו׳ in a `mikra` `mekorlang` and וכו׳ in any other (`\etc[verse]` or `\etc[text]` to choose). No space follows it. |
 | `\setshiurfont{role}[options]{font}` | Choose the font for `hebrew`, `mikra` or `rashi`, with `fontspec` options. Unset roles get an installed font from a built-in list. |
-| `hearah` | A note for the maggid shiur (הערה), printed only with `maggidshiur`, and never on slides. Optional argument: its language. |
+| `hearah` | A note for the maggid shiur (הערה), printed only with `maggidshiur`, and never on slides (but see [Notes for slides](#notes-for-slides)). Optional argument: its language. |
+| `\shekef{...}` | In a `hearah`: which slide (שקף) the note goes with from here on, by verse (`\shekef{12}`), by number (`slide=2`, `slide=last`) or by a step of `teudot`'s (`step=j`). |
 | `\mekorbreak`, `\mekorbreak*` | Split a source over several slides, with or without an ellipsis at the cut. Handouts ignore it. Each language needs the same number: LaTeX warns if they differ. |
 | `\iftranslations{bilingual}{Hebrew-only}` | Text for just one of the two versions. |
 | `\attribution{who}{where}{when}`, `\attribution{key}`, `\declareauthor` | "who, where, when", leaving out empty parts; or an author declared once with `\declareauthor[born=1895, died=1986, place=New York]{feinstein}{...}{R. Moshe Feinstein}`, in each language. A work declared with its author (`\declaresefer[author=feinstein, ...]`), or a built-in one not called by its author's name (the Mishnah Berurah, but not the Ritva), gives the author under a source's heading by itself, and a subtitle starting with `+` is added to it (once per work on a handout, and on the first slide of each source, as with any subtitle; `\noattribution` in a `mekor` leaves it out there, and the option `attribution=off` everywhere). A lone year gives both years it overlaps in the other calendar (5670 is 1909–10 in English); a full date, `{1}{kislev}{5611}` or `1850-11-05`, settles it. |
@@ -110,6 +111,7 @@ FreeSerif. Documents that define `\hebrewfont` themselves keep it.
 |---|---|
 | `talmid` (default) | Leave out the notes. |
 | `maggidshiur` | Print the notes. |
+| `slidenotes=screen`, `slidenotes=paper`, with `deck=NAME` | Make a document of the slides of `NAME.pdf` with their notes: see [Notes for slides](#notes-for-slides). |
 | `translations=false` | Leave out English translations of Hebrew sources. Sources written in English stay. |
 | `accessible`, `accessible=20pt` | Large-print handout: 18pt (or the given size), unjustified. Slides are unchanged. |
 
@@ -128,11 +130,33 @@ and the slide wrapper uses `\documentclass{beamer}`. The body can then use
 `\mode<presentation>{...}` and `\mode<article>{...}` for material that belongs to only one
 of them. The manual has a complete example.
 
+### Notes for slides
+
+The slides everyone sees leave out the notes, but a separate document can put the two together,
+from the same body: each page of the finished slides with the notes that go with it. With
+`slidenotes=screen` the notes are beside the slide, for a program such as
+[pdfpc](https://pdfpc.github.io), which shows the slide on the projector and the notes on your own
+screen; with `slidenotes=paper` they are under it, a page for each slide, to print. Notes too long
+for one page run on to another with the same slide.
+
+```latex
+\documentclass[11pt]{article}
+\usepackage{beamerarticle}
+\usepackage[slidenotes=screen, deck=wheat_beamer]{shiur}
+\input{wheat_body}
+```
+
+Compile the slides first (`buildshiur` does), and present with `pdfpc --notes=right wheat_pdfpc.pdf`.
+A `hearah` goes with the first slide of its source, or of the source or frame before it, unless
+`\shekef` says otherwise. Slides print the names of God in full, so for paper the slides are needed
+again with `shemot=substitute`; `buildshiur` makes them by itself.
+
 ### Starting a new shiur
 
 `scripts/newshiur NAME` starts a new shiur this way: a folder with `NAME_body.tex` and wrappers
-for the participants' handout, the presenter's notes and the slides, plus, with
-`--hebrew-only` and `--large-print`, those versions too. The title, author and Hebrew font go
+for the participants' handout, the presenter's notes, the slides, and the slides with notes for
+pdfpc, plus, with `--hebrew-only`, `--large-print` and `--presenter-pages` (the slides with notes
+to print), those versions too. The title, author and Hebrew font go
 at the top of the body, before `\begin{document}`, so they are set once for every version.
 `scripts/newshiur --help` lists its options.
 
@@ -176,10 +200,6 @@ Ideas for later versions, not yet planned in detail:
   Hebrew and English the way an article paginates, instead of manual `\mekorbreak`s.
 - **A setting for how ח and כ are transliterated** in the English printed (now ḥ and kh: Menaḥot,
   Berakhot), for those who write ch, h or kh.
-- **Presenter pages for slides:** from the same body, one full page per slide, with the slide at
-  the top and its notes underneath (running onto another page, under the slide again, when they
-  are long), for the maggid shiur to present from. Being printed, these must substitute the names
-  of God (`\shem`) even though slides don't.
 - **A written-up prose version** of a shiur, made from the same body as its sheet and slides.
 - **A package for liturgy booklets** (a brit, selichot): stage directions for the leader and
   congregation, standing and the ark, the divine name (יְיָ, ה׳, LORD), and Hebrew
