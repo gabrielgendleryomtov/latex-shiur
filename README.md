@@ -65,6 +65,10 @@ Why does R. Zeira ask about wheat rather than any other food?
 
 Compile it with `xelatex` (twice, for the PDF bookmarks).
 
+For slides, `\handoutlink{https://...}` in the preamble puts a QR code for the handout on the title slide, and
+`\titleagain` repeats that slide at the end. `\iyur{file}{caption}` is a picture as a numbered source, on slides and
+handouts (`slides` or `handouts` limits it to one).
+
 ## What's in the package
 
 | | |

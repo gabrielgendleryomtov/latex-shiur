@@ -1,0 +1,32 @@
+% \iyur, a numbered picture, on a handout; pictures for slides only are left out, and
+% one for handouts only has no number, so that numbers match the slides'.
+\documentclass{article}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{mekor}[\bavli{shabbat}{2a}]
+\begin{mekorlang}{english}
+First.
+\end{mekorlang}
+\end{mekor}
+\iyur{example-image-16x9}{Wide \textit{picture}}
+\iyur[slides]{example-image-a}{Slides picture}
+\iyur[handouts]{example-image-b}{Handout picture}
+\iyur[unnumbered, fallback=example-image-c, height=3cm]{~/no-such-file.jpg}{Tall picture}
+\iyur{example-image-9x16}{}
+\begin{mekor}[Heading]
+\begin{mekorlang}{english}
+Last.
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: 1.B. Shabbat 2aFirst.
+%! expect: 2. Wide picture
+%! expect: Tall picture
+%! expect: 4.HeadingLast.
+%! log: No picture
+%! not log: too high
+%! expect: Handout picture
+%! absent: Slides picture
+%! absent: 3. Handout

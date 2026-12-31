@@ -697,6 +697,129 @@
 			{\shiur@mekorlang{\themekor}{#1}{\IfValueTF{#3}{#3}{\shiur@mekortitle}}{#4}\par}}%
 }{}
 
+% \iyur[options]{file}{caption} (איור) is a picture as a source: a slide of its own, or in
+% its place on a handout, as large as fits with its caption under it, whatever its
+% shape. It takes a source's number. Options:
+%   unnumbered        no number
+%   slides, handouts  only on slides, or only on handouts; then it has no number either,
+%                     so that the numbers after it are the same in both
+%   height=...        its greatest height, instead of the slide's or half the page's
+%   fallback=file     the picture to use if the file is missing
+\ExplSyntaxOn
+\tl_new:N \l__shiur_iyur_file_tl
+\tl_new:N \l__shiur_iyur_fallback_tl
+\tl_new:N \l__shiur_iyur_height_tl
+\bool_new:N \l__shiur_iyur_number_bool
+\bool_new:N \l__shiur_iyur_slides_bool
+\bool_new:N \l__shiur_iyur_handouts_bool
+\bool_new:N \l__shiur_iyur_found_bool
+\box_new:N \l__shiur_iyur_box
+\dim_new:N \l__shiur_iyur_dim
+\keys_define:nn { shiur / iyur }
+	{
+		unnumbered .code:n = \bool_set_false:N \l__shiur_iyur_number_bool,
+		unnumbered .value_forbidden:n = true,
+		slides .code:n =
+			\bool_set_false:N \l__shiur_iyur_number_bool
+			\bool_set_false:N \l__shiur_iyur_handouts_bool,
+		slides .value_forbidden:n = true,
+		handouts .code:n =
+			\bool_set_false:N \l__shiur_iyur_number_bool
+			\bool_set_false:N \l__shiur_iyur_slides_bool,
+		handouts .value_forbidden:n = true,
+		height .tl_set:N = \l__shiur_iyur_height_tl,
+		fallback .tl_set:N = \l__shiur_iyur_fallback_tl,
+	}
+\msg_new:nnn { shiur } { iyur-fallback } { No~picture~`#1',~so~`#2'~is~used~instead. }
+\NewDocumentCommand \iyur { O{} m m }
+	{
+		\par
+		\group_begin:
+		\bool_set_true:N \l__shiur_iyur_number_bool
+		\bool_set_true:N \l__shiur_iyur_slides_bool
+		\bool_set_true:N \l__shiur_iyur_handouts_bool
+		\tl_clear:N \l__shiur_iyur_height_tl
+		\tl_clear:N \l__shiur_iyur_fallback_tl
+		\keys_set:nn { shiur / iyur } {#1}
+		\legacy_if:nTF { shiur@beamer }
+			{ \bool_if:NT \l__shiur_iyur_slides_bool { \__shiur_iyur_slide:nn {#2} {#3} } }
+			{ \bool_if:NT \l__shiur_iyur_handouts_bool { \__shiur_iyur_handout:nn {#2} {#3} } }
+		\group_end:
+	}
+\cs_new_protected:Npn \__shiur_iyur_slide:nn #1 #2
+	{
+		\__shiur_iyur_step:
+		\legacy_if:nTF { beamer@inframe }
+			{ \use:n }
+			{ \frame }
+			{ \__shiur_iyur:nnn { \textheight - 1em } {#1} {#2} }
+	}
+\cs_new_protected:Npn \__shiur_iyur_handout:nn #1 #2
+	{
+		\__shiur_iyur_step:
+		\__shiur_iyur:nnn { 0.5\textheight } {#1} {#2}
+		\par \skip_vertical:n { 1em }
+	}
+\cs_new_protected:Npn \__shiur_iyur_step:
+	{ \bool_if:NT \l__shiur_iyur_number_bool { \refstepcounter { mekor } } }
+% #1 greatest height, caption included, #2 file, #3 caption
+\cs_new_protected:Npn \__shiur_iyur:nnn #1 #2 #3
+	{
+		\bool_if:NT \l__shiur_iyur_number_bool { \mareimekomot@startunit }
+		\vbox_set:Nn \l__shiur_iyur_box
+			{
+				\hsize \textwidth \linewidth \textwidth
+				\centering \footnotesize
+				\bool_if:NT \l__shiur_iyur_number_bool
+					{ \textbf { \themekor . } \tl_if_blank:nF {#3} { \enspace } }
+				#3 \par
+			}
+		\bool_if:NT \l__shiur_iyur_number_bool { \mareimekomot@endunit }
+		\dim_set:Nn \l__shiur_iyur_dim { #1 - \box_ht_plus_dp:N \l__shiur_iyur_box - 1.5em }
+		\tl_if_empty:NF \l__shiur_iyur_height_tl
+			{
+				\dim_set:Nn \l__shiur_iyur_dim
+					{ \dim_min:nn { \l__shiur_iyur_dim } { \l__shiur_iyur_height_tl } }
+			}
+		\__shiur_iyur_file:n {#2}
+		\noindent
+		\vbox:n
+			{
+				\hsize \textwidth \linewidth \textwidth
+				{
+					\centering
+					\exp_args:NV \__shiur_iyur_include:n \l__shiur_iyur_file_tl
+					\par
+				}
+				\skip_vertical:n { 0.5em }
+				\box_use_drop:N \l__shiur_iyur_box
+			}
+	}
+\cs_new_protected:Npn \__shiur_iyur_include:n #1
+	{ \includegraphics [ width=\textwidth, height=\l__shiur_iyur_dim, keepaspectratio ] {#1} }
+% the file to use, looked for as \includegraphics does
+\cs_new_protected:Npn \__shiur_iyur_file:n #1
+	{
+		\tl_set:Nn \l__shiur_iyur_file_tl {#1}
+		\tl_if_empty:NF \l__shiur_iyur_fallback_tl
+			{
+				\bool_set_false:N \l__shiur_iyur_found_bool
+				\cs_if_exist:NT \Ginput@path { \cs_set_eq:NN \input@path \Ginput@path }
+				\clist_map_inline:nn { {}, .pdf, .png, .jpg, .jpeg, .PDF, .PNG, .JPG, .JPEG }
+					{
+						\IfFileExists { #1 ##1 }
+							{ \bool_set_true:N \l__shiur_iyur_found_bool \clist_map_break: }
+							{ }
+					}
+				\bool_if:NF \l__shiur_iyur_found_bool
+					{
+						\msg_warning:nnnV { shiur } { iyur-fallback } {#1} \l__shiur_iyur_fallback_tl
+						\tl_set_eq:NN \l__shiur_iyur_file_tl \l__shiur_iyur_fallback_tl
+					}
+			}
+	}
+\ExplSyntaxOff
+
 % \pasuk starts a verse with its number: \pasuk for the next verse, \pasuk[20]
 % for verse 20 and \pasuk[18:5] for chapter 18 verse 5; \perek{18} is 18:1.
 % Hebrew numbers are letters, as (יח א). A jump to anything but the next verse,

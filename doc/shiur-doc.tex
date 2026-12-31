@@ -446,6 +446,29 @@ In the body:
 \item \cs{maketitle} makes a title on the handout and a title frame on the slides.
 \end{itemize}
 
+\subsection{A link to the handout}
+\cs{handoutlink}\verb|{https://...}|, in the preamble, puts a QR code for the handout on the title
+slide, as large as fits under the title, with ``Scan for the handout'' below it. Paste the link as
+it is: \texttt{\&}, \texttt{\%} and \texttt{\#} need no backslash.
+\cs{handoutlink}\verb|[caption]{...}| changes the words. The title slide keeps the theme's colours
+and fonts, but is laid out more tightly to make room.
+
+\cs{titleagain} repeats the title slide, for example at the end, so that people can scan the code
+during questions. On paper neither command prints anything.
+
+\subsection{Pictures}
+\cs{iyur}\verb|[options]{file}{caption}| (\texthebrew{איור}, an illustration) is a picture as a source.
+It has a slide to itself, and on a handout its place among the sources, as large as fits with its
+caption under it. It takes a source's number. The options:
+\begin{description}
+\item[\texttt{unnumbered}] leaves out the number;
+\item[\texttt{slides}, \texttt{handouts}] put the picture only on slides or only on handouts. It
+	then has no number, so that the sources after it are numbered alike in both;
+\item[\texttt{height=5cm}] limits its height (otherwise a slide's, or half a page's);
+\item[\texttt{fallback=file}] names a picture to use, with a warning, if the first is missing.
+\end{description}
+A handout that people download is public, so a private photograph should be \texttt{slides} only.
+
 \subsection{Splitting a long source over several slides}
 \label{sec:slides}
 
