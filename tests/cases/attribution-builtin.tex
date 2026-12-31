@@ -1,0 +1,62 @@
+% Built-in works by one author give the author under a source's heading, unless
+% they are called by the author's name; so do commentaries, after \sham too. The Rema's gloss
+% isn't Karo's, and a heading that cites two authors gives neither.
+\documentclass{article}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\newcommand{\one}[2][english]{\begin{mekor}[#2]\begin{mekorlang}{#1}
+End.
+\end{mekorlang}\end{mekor}}
+\begin{document}
+\one{\shulchanaruch{oh}{605:1}}
+\one{\shulchanaruch[rema]{oh}{128:1}}
+\one{\sham[rema, sv=but]}
+\one{\biurhalacha[dh=דזר, sv=For]{128:1}}
+\one{\tanach[torahtemimah]{num}{6:23}}
+\one{\sham[torahtemimah]}
+\one{\tanach[ritva]{num}{6:23}}
+\one{\aruchhashulchan{oh}{1:1}}
+\one{\sefer{igrotmoshe}{yd}{1}{62}}
+\one{\rambam{shofar}{2:6}}
+\one{\tur{oh}{1}; \shulchanaruch{oh}{1:1}}
+\one{\shulchanaruch{oh}{1:1}; \beityosef{oh}{1:1}}
+\mareimekomotsetup{sham=full}
+\one{\sham[rema]}
+
+A: \attribution{chizkiyahbenmanoach} | \attribution{luntschitz} | \attribution{sirkis}
+
+B: \attribution{davidsegal} | \attribution{shabtaihakohen} | \attribution{gombiner}
+
+C: \attribution{ibnattar} | \attribution{baruchepstein} | \attribution{yechielepstein}
+
+D: \attribution{rema}
+
+\one[hebrew]{\biurhalacha[dh=דזר, sv=For]{128:1}}
+\one[hebrew]{\shulchanaruch[rema]{oh}{128:1}}
+\begin{hebrew}
+\attribution{sirkis}
+
+\attribution{shabtaihakohen}
+\end{hebrew}
+\end{document}
+
+%! expect: 1.Shulḥan Arukh, Oraḥ Ḥayyim 605:1R. Yosef Karo (1488–1575), SafedEnd.
+%! expect: 2.Gloss of the Rema on Shulḥan Arukh, Oraḥ Ḥayyim 128:1End.
+%! expect: 3.Gloss of the Rema ad loc s.v. butEnd.
+%! expect: 4.Biur Halakhah 128:1 s.v. ForR. Yisrael Meir Kagan (1838–1933), RadinEnd.
+%! expect: 5.Torah Temimah on Numbers 6:23R. Barukh haLevi Epstein (1860–1941/42), PinskEnd.
+%! expect: 6.Torah Temimah ad locR. Barukh haLevi Epstein (1860–1941/42), PinskEnd.
+%! expect: 7.Ritva on Numbers 6:23End.
+%! expect: R. Yeḥiel Mikhel Epstein (1829–1908), NovogrudokEnd.
+%! expect: R. Moshe Feinstein (1895–1986), New YorkEnd.
+%! expect: 2:6Rambam (1138–1204), FustatEnd.
+%! expect: 11.Tur, Oraḥ Ḥayyim 1; Shulḥan Arukh, Oraḥ Ḥayyim 1:1End.
+%! expect: Beit Yosef, Oraḥ Ḥayyim 1:1R. Yosef Karo (1488–1575), SafedEnd.
+%! expect: 13.Gloss of the Rema ad loc (Beit Yosef, Oraḥ Ḥayyim 1:1)End.
+%! expect: A: R. Ḥizkiyah ben Manoaḥ, France | R. Shlomo Efrayim Luntschitz (1550–1619), Prague | R. Yoel Sirkis (c. 1561–1640), Kraków
+%! expect: B: R. David haLevi Segal (c. 1586–1667), Lvov | R. Shabbetai haKohen (1621–1662), Vilna | R. Avraham Gombiner (c. 1635–c. 1683), Kalisz
+%! expect: C: R. Ḥayyim ibn Attar (c. 1696–1743), Salé
+%! expect: D: Rema (1530–1572), Kraków
+%! expect: ביאור הלכה סי׳ קכ״ח סע׳ א׳ ד״ה דזר
+%! expect: הגהת הרמ״א על שו״ע או״ח סי׳ קכ״ח
+%! expect: ר׳ יואל סירקיש

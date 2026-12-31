@@ -564,15 +564,16 @@
 				\prop_gput:NVV \g__mm_commentary_author_prop \l__mm_key_str \l__mm_author_tl
 			}
 	}
-\declarecommentary{chizkuni}
+% Commentaries named for something other than their author, whom they give
+\declarecommentary[author=chizkiyahbenmanoach]{chizkuni}
 	{חזקוני}{\__mm_H: izkuni}
-\declarecommentary{orhachaim}
+\declarecommentary[author=chaimibnattar]{orhachaim}
 	{אור\nobreakspace החיים}{Or\nobreakspace ha\__mm_H: ayyim}
-\declarecommentary{baalhaturim}
+\declarecommentary[author=yaakovbenasher]{baalhaturim}
 	{בעל\nobreakspace הטורים}{Ba'al\nobreakspace haTurim}
-\declarecommentary{keliyakar, kliyakar}
+\declarecommentary[author=luntschitz]{keliyakar, kliyakar}
 	{כלי\nobreakspace יקר}{Keli\nobreakspace Yakar}
-\declarecommentary{torahtemimah}
+\declarecommentary[author=baruchepstein]{torahtemimah}
 	{תורה\nobreakspace תמימה}{Torah\nobreakspace Temimah}
 % on the Shulchan Aruch: \shulchanaruch[rema]{oh}{128:1}
 \declarecommentary{rema}{הגהת\nobreakspace הרמ״א}{Gloss\nobreakspace of\nobreakspace the\nobreakspace Rema}
@@ -854,23 +855,23 @@
 	}
 \cs_generate_variant:Nn \__mm_declare:Nnnnnn { NnnVVV }
 
-\declaretursefer{\tur}{טור}{Tur}
-\declaretursefer{\shulchanaruch}{שו״ע}{Shul\__mm_h: an \nobreakspace Arukh}
-\declaretursefer{\shulkhanarukh}{שו״ע}{Shul\__mm_h: an \nobreakspace Arukh}
-\declaretursefer{\beityosef}{בית\nobreakspace יוסף}{Beit\nobreakspace Yosef}
-\declaretursefer[subunit=אות]{\darkeimoshe}{דרכי\nobreakspace משה}{Darkei\nobreakspace Moshe}
-\declaretursefer{\bach}{ב״ח}{Ba\__mm_h:}
-\declaretursefer{\bah}{ב״ח}{Ba\__mm_h:}
-\declaretursefer{\bakh}{ב״ח}{Ba\__mm_h:}
-\declaretursefer[seifkatan]{\shach}{ש״ך}{Shakh}
-\declaretursefer[seifkatan]{\shakh}{ש״ך}{Shakh}
-\declaretursefer[seifkatan]{\taz}{ט״ז}{Taz}
-\declaretursefer[seifkatan, section=oh]{\magenavraham}{מגן\nobreakspace אברהם}{Magen\nobreakspace Avraham}
-\declaretursefer[seifkatan, section=oh]{\mishnahberurah}{משנה\nobreakspace ברורה}{Mishnah\nobreakspace Berurah}
-\declaretursefer[section=oh]{\biurhalacha}{ביאור\nobreakspace הלכה}{Biur\nobreakspace Halakhah}
-\declaretursefer[section=oh]{\biurhalakha}{ביאור\nobreakspace הלכה}{Biur\nobreakspace Halakhah}
-\declaretursefer{\aruchhashulchan}{ערוך\nobreakspace השולחן}{Arukh\nobreakspace haShul\__mm_h: an}
-\declaretursefer{\arukhhashulkhan}{ערוך\nobreakspace השולחן}{Arukh\nobreakspace haShul\__mm_h: an}
+\declaretursefer[author=yaakovbenasher]{\tur}{טור}{Tur}
+\declaretursefer[author=yosefkaro]{\shulchanaruch}{שו״ע}{Shul\__mm_h: an \nobreakspace Arukh}
+\declaretursefer[author=yosefkaro]{\shulkhanarukh}{שו״ע}{Shul\__mm_h: an \nobreakspace Arukh}
+\declaretursefer[author=yosefkaro]{\beityosef}{בית\nobreakspace יוסף}{Beit\nobreakspace Yosef}
+\declaretursefer[subunit=אות, author=rema]{\darkeimoshe}{דרכי\nobreakspace משה}{Darkei\nobreakspace Moshe}
+\declaretursefer[author=yoelsirkis]{\bach}{ב״ח}{Ba\__mm_h:}
+\declaretursefer[author=yoelsirkis]{\bah}{ב״ח}{Ba\__mm_h:}
+\declaretursefer[author=yoelsirkis]{\bakh}{ב״ח}{Ba\__mm_h:}
+\declaretursefer[seifkatan, author=shabtaihakohen]{\shach}{ש״ך}{Shakh}
+\declaretursefer[seifkatan, author=shabtaihakohen]{\shakh}{ש״ך}{Shakh}
+\declaretursefer[seifkatan, author=davidsegal]{\taz}{ט״ז}{Taz}
+\declaretursefer[seifkatan, section=oh, author=avrahamgombiner]{\magenavraham}{מגן\nobreakspace אברהם}{Magen\nobreakspace Avraham}
+\declaretursefer[seifkatan, section=oh, author=chafetzchaim]{\mishnahberurah}{משנה\nobreakspace ברורה}{Mishnah\nobreakspace Berurah}
+\declaretursefer[section=oh, author=chafetzchaim]{\biurhalacha}{ביאור\nobreakspace הלכה}{Biur\nobreakspace Halakhah}
+\declaretursefer[section=oh, author=chafetzchaim]{\biurhalakha}{ביאור\nobreakspace הלכה}{Biur\nobreakspace Halakhah}
+\declaretursefer[author=yechielepstein]{\aruchhashulchan}{ערוך\nobreakspace השולחן}{Arukh\nobreakspace haShul\__mm_h: an}
+\declaretursefer[author=yechielepstein]{\arukhhashulkhan}{ערוך\nobreakspace השולחן}{Arukh\nobreakspace haShul\__mm_h: an}
 
 %                         *****************
 %                         ** OTHER WORKS **
@@ -1118,7 +1119,7 @@
 % changes \mishnah too.
 \declaresefer{mishnah}{משנה}{M.}{\nobreakspace#M~#R}
 \declaresefer{yerushalmi}{ירושלמי}{Y.}{\nobreakspace#M~#R}
-\declaresefer[english={,~Laws~of~#H~#R}]{rambam, mishnehtorah}
+\declaresefer[author=rambam, english={,~Laws~of~#H~#R}]{rambam, mishnehtorah}
 	{משנה\nobreakspace תורה}{Mishneh\nobreakspace Torah}{~הלכות~#H~#R}
 \NewDocumentCommand \mishnah { } { \sefer {mishnah} }
 \NewDocumentCommand \yerushalmi { } { \sefer {yerushalmi} }
@@ -1167,7 +1168,7 @@
 	{ילקוט\nobreakspace שמעוני}{Yalkut\nobreakspace Shimoni}{~#B~רמז~#N}
 
 % later works
-\declaresefer[english={,~#T~#N:#N}]{igrotmoshe, igrosmoshe}
+\declaresefer[author=moshefeinstein, english={,~#T~#N:#N}]{igrotmoshe, igrosmoshe}
 	{אגרות\nobreakspace משה}{Igrot\nobreakspace Moshe}{~#T~חלק~#N~סי׳~#N}
 
 %                         *************
@@ -1355,31 +1356,48 @@
 			{ \__mm_attribution:nnn {#1} { } { } }
 	}
 
-% The author of the last reference made whose work has one, for shiur to give
-% under a source's heading: shiur clears it before the heading and asks after.
+% The author of the reference made whose work has one, for shiur to give under a
+% source's heading: shiur clears it before the heading and asks after. If the
+% references in one heading have different authors, there is none to give.
 \tl_new:N \g__mm_attribution_tl
+\tl_new:N \l__mm_attribution_tl
+\bool_new:N \g__mm_authors_differ_bool
 % #1 author's key (or empty, which leaves what was there), #2 place, #3 year
 \cs_new_protected:Npn \__mm_attribute:nnn #1 #2 #3
 	{
 		\tl_if_blank:nF {#1}
-			{ \tl_gset:Nn \g__mm_attribution_tl { \__mm_attribution:nnn {#1} {#2} {#3} } }
+			{
+				\tl_set:Nn \l__mm_attribution_tl { \__mm_attribution:nnn {#1} {#2} {#3} }
+				\bool_lazy_or:nnF
+					{ \tl_if_empty_p:N \g__mm_attribution_tl }
+					{ \tl_if_eq_p:NN \g__mm_attribution_tl \l__mm_attribution_tl }
+					{ \bool_gset_true:N \g__mm_authors_differ_bool }
+				\tl_gset_eq:NN \g__mm_attribution_tl \l__mm_attribution_tl
+			}
 	}
 \cs_generate_variant:Nn \__mm_attribute:nnn { vvv, Vnn }
 \cs_new_protected:Npn \mareimekomot@clearattribution
-	{ \tl_gclear:N \g__mm_attribution_tl }
+	{
+		\tl_gclear:N \g__mm_attribution_tl
+		\bool_gset_false:N \g__mm_authors_differ_bool
+	}
 % #1 if there is an attribution to give, #2 if not
 \cs_new_protected:Npn \mareimekomot@ifattribution #1 #2
 	{
-		\bool_lazy_and:nnTF
-			{ \legacy_if_p:n { mm@attribution } }
-			{ ! \tl_if_empty_p:N \g__mm_attribution_tl }
+		\bool_lazy_all:nTF
+			{
+				{ \legacy_if_p:n { mm@attribution } }
+				{ ! \tl_if_empty_p:N \g__mm_attribution_tl }
+				{ ! \bool_if_p:N \g__mm_authors_differ_bool }
+			}
 			{#1} {#2}
 	}
 \cs_new_protected:Npn \mareimekomot@attribution { \g__mm_attribution_tl }
 
-% A few authors of the works built in, for \attribution. The works themselves
-% don't name them, so headings stay as they are; a document can attach one,
-% as \declarecommentary[author=rashi]{rashi}{רש״י}{Rashi}.
+% The authors of the works built in. A work names its author, for shiur to give
+% under a source's heading, if it has one author and isn't called by his name, as
+% the Ritva and the Gloss of the Rema are. Where sources disagree about a
+% year, it is c.
 \declareauthor[born=1040, died=1105, place={טרואה}{Troyes}]{rashi}
 	{רש״י}{Rashi}
 \declareauthor[born=1194, died=1270, place={גירונה}{Girona}]{ramban, nachmanides}
@@ -1397,9 +1415,33 @@
 \declareauthor[born=1838, died=1933, place={ראדין}{Radin}]{chafetzchaim, yisraelmeirkagan}
 	{ר׳\nobreakspace ישראל\nobreakspace מאיר\nobreakspace הכהן}
 	{R.\nobreakspace Yisrael\nobreakspace Meir\nobreakspace Kagan}
-\declareauthor[born=1829, died=1908, place={נובהרדוק}{Novogrudok}]{yechielmichelepstein, epstein}
+\declareauthor[born=1829, died=1908, place={נובהרדוק}{Novogrudok}]{yechielepstein, yechielmichelepstein}
 	{ר׳\nobreakspace יחיאל\nobreakspace מיכל\nobreakspace עפשטיין}
 	{R.\nobreakspace Ye\__mm_h: iel\nobreakspace Mikhel\nobreakspace Epstein}
+\declareauthor[place={{צרפת}{France}}]{chizkiyahbenmanoach}
+	{ר׳\nobreakspace חזקיה\nobreakspace בן\nobreakspace מנוח}
+	{R.\nobreakspace \__mm_H: izkiyah\nobreakspace ben\nobreakspace Manoa\__mm_h: }
+\declareauthor[born=1550, died={{7}{adar}{5379}}, place={{פראג}{Prague}}]{luntschitz, shlomoephraimluntschitz}
+	{ר׳\nobreakspace שלמה\nobreakspace אפרים\nobreakspace לונטשיץ}
+	{R.\nobreakspace Shlomo\nobreakspace Efrayim\nobreakspace Luntschitz}
+\declareauthor[born={{בערך\nobreakspace שכ״א}{c.\nobreakspace 1561}}, died=1640-03-14, place={{קרקוב}{Kraków}}]{yoelsirkis, sirkis}
+	{ר׳\nobreakspace יואל\nobreakspace סירקיש}
+	{R.\nobreakspace Yoel\nobreakspace Sirkis}
+\declareauthor[born={{בערך\nobreakspace שמ״ו}{c.\nobreakspace 1586}}, died=1667-02-20, place={{לבוב}{Lvov}}]{davidsegal, davidhalevisegal}
+	{ר׳\nobreakspace דוד\nobreakspace הלוי\nobreakspace סג״ל}
+	{R.\nobreakspace David\nobreakspace haLevi\nobreakspace Segal}
+\declareauthor[born=1621, died={{1}{adar}{5422}}, place={{ווילנא}{Vilna}}]{shabtaihakohen}
+	{ר׳\nobreakspace שבתי\nobreakspace הכהן}
+	{R.\nobreakspace Shabbetai\nobreakspace haKohen}
+\declareauthor[born={{בערך\nobreakspace שצ״ה}{c.\nobreakspace 1635}}, died={{בערך\nobreakspace תמ״ג}{c.\nobreakspace 1683}}, place={{קאליש}{Kalisz}}]{avrahamgombiner, gombiner}
+	{ר׳\nobreakspace אברהם\nobreakspace גומבינר}
+	{R.\nobreakspace Avraham\nobreakspace Gombiner}
+\declareauthor[born={{בערך\nobreakspace תנ״ו}{c.\nobreakspace 1696}}, died={{15}{tammuz}{5503}}, place={{סאלי}{Salé}}]{chaimibnattar, ibnattar}
+	{ר׳\nobreakspace חיים\nobreakspace בן\nobreakspace עטר}
+	{R.\nobreakspace \__mm_H: ayyim\nobreakspace ibn\nobreakspace Attar}
+\declareauthor[born={{5}{shevat}{5620}}, died=5702, place={{פינסק}{Pinsk}}]{baruchepstein}
+	{ר׳\nobreakspace ברוך\nobreakspace הלוי\nobreakspace עפשטיין}
+	{R.\nobreakspace Barukh\nobreakspace haLevi\nobreakspace Epstein}
 \declareauthor[born=1895, died=1986, place={ניו\nobreakspace יורק}{New\nobreakspace York}]{moshefeinstein, feinstein}
 	{ר׳\nobreakspace משה\nobreakspace פיינשטיין}
 	{R.\nobreakspace Moshe\nobreakspace Feinstein}
