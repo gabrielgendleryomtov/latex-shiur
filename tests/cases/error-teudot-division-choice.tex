@@ -1,0 +1,14 @@
+% A mistyped division, or strand in a division that isn't shown, is an error.
+\documentclass{article}
+\usepackage{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah{j}{blue}
+\declareteudah{e}{red}
+\declaredivision[name=Documentary Hypothesis]{dh}
+\declaredivision{SH}
+\begin{document}
+\teudotsetup{division=hd}
+\end{document}
+
+%! error: Unknown division `hd'

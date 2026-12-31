@@ -1,0 +1,23 @@
+% The strand of the division shown carries over a slide break.
+\documentclass{beamer}
+\usepackage{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah{j}{blue}
+\declareteudah{e}{red}
+\declaredivision[name=Documentary Hypothesis]{dh}
+\declaredivision{SH}
+\begin{document}
+\begin{mekor}[D]\teudotsetup{division=sh, show=e, others=omit}
+\begin{mekorlang}{english}
+\teudah{dh=j, sh=e}first \teudah{dh=e}second \mekorbreak* third \teudah{sh=j}fourth \mekorbreak* \teudah{dh=j}fifth \teudah{sh=e}sixth
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! pages: 3
+%! page 1: first second
+%! page 2: third
+%! page 3: sixth
+%! absent: fourth
+%! absent: fifth

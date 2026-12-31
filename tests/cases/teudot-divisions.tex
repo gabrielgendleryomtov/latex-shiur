@@ -1,0 +1,30 @@
+% One text with two divisions: each marker switches strand in the divisions it
+% names; division= chooses one, and without it the text is plain. A marker inside a
+% word for another division doesn't change it.
+\documentclass{article}
+\usepackage{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah{j}{blue}
+\declareteudah{e}{red}
+\declaredivision[name=Documentary Hypothesis]{dh}
+\declaredivision{SH}
+\begin{document}
+A: \begin{teudot}[show=j, others=omit]\teudah{dh=j}one \teudah{dh=e}two\end{teudot}.
+
+B: \begin{teudot}[division=dh, show=j, others=omit]\teudah{dh=j, sh=e}alpha \teudah{dh=e}beta \teudah{sh=j}gamma \teudah{dh=, sh=}delta \teudah{j}epsilon\end{teudot}.
+
+C: \teudotsetup{division=sh, show=J, others=omit}\begin{teudot}\teudah{dh=j, sh=e}alpha \teudah{dh=e}beta \teudah{SH=j}gamma \teudah{dh=, sh=}delta \teudah{j}epsilon\end{teudot}.
+
+\begin{mekor}[D]\teudotsetup{division=dh, show=e, others=omit}
+\begin{mekorlang}{english}
+\teudah{dh=j, sh=e}first \teudah{dh=e}second \mekorbreak third \teudah{sh=j}fourth \teudah{dh=j}fifth
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: A: one two.
+%! expect: B: alpha ... delta epsilon.
+%! expect: C: ... gamma delta epsilon.
+%! expect: second third fourth ...
+%! absent: fifth
