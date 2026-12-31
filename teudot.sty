@@ -122,6 +122,7 @@
 \keys_define:nn { teudot }
 	{
 		division .code:n = \__teudot_choose:n {#1},
+		steps .code:n = \__teudot_steps:n {#1},
 		show .code:n = \clist_set:Ne \l__teudot_show_clist { \str_lowercase:n {#1} },
 		others .choices:nn = { show, grey, ghost, omit }
 			{ \tl_set_eq:NN \l__teudot_others_tl \l_keys_choice_tl },
@@ -132,7 +133,96 @@
 		greycolour .tl_set:N = \l__teudot_grey_tl,
 		greycolor .tl_set:N = \l__teudot_grey_tl,
 	}
-\NewDocumentCommand \teudotsetup { m } { \keys_set:nn { teudot } {#1} }
+\NewDocumentCommand \teudotsetup { m }
+	{
+		\keys_set:nn { teudot } {#1}
+		\__teudot_apply_step:
+	}
+
+% steps={e=label, {e,j}=label, ...}, in a shiur mekor, steps through a division on
+% slides: the source is shown once for each step, with only its strands in colour
+% and the rest as others= says (grey, unless it was given), then whole. Elsewhere it
+% does nothing, so a handout has only the whole. A step without a label takes the
+% division's name and its strands'.
+%
+% For shiur, which shows the source again and again: it sets \teudot@step to 1, 2,
+% ... and to 0 for the whole; \teudot@stepcount is then the number of steps, or 0
+% if the source has none, and \teudot@steplabel the label, or empty. On slides
+% outside a mekor \teudot@step is -1.
+\int_new:N \teudot@step
+\int_new:N \teudot@stepcount
+\tl_new:N \teudot@steplabel
+\seq_new:N \l__teudot_steps_seq
+\seq_new:N \l__teudot_words_seq
+\clist_new:N \l__teudot_step_clist
+\@ifclassloaded { beamer } { \int_gset:Nn \teudot@step { -1 } } { }
+\msg_new:nnn { teudot } { steps-place }
+	{ steps~only~works~in~a~\iow_char:N\\teudotsetup~inside~a~shiur~mekor.~It~is~ignored~here. }
+\cs_new_protected:Npn \__teudot_steps:n #1
+	{
+		\int_compare:nNnTF \teudot@step = { -1 }
+			{ \msg_warning:nn { teudot } { steps-place } }
+			{
+				\seq_clear:N \l__teudot_steps_seq
+				\keyval_parse:nnn { \__teudot_add_step:nn { } } { \__teudot_add_labelled:nn } {#1}
+				\int_gset:Nn \teudot@stepcount { \seq_count:N \l__teudot_steps_seq }
+			}
+	}
+% the strands may be in braces, for several
+\cs_new_protected:Npn \__teudot_add_labelled:nn #1 #2
+	{ \__teudot_add_step:nn {#2} {#1} }
+% #1 label, or empty, #2 strands
+\cs_new_protected:Npn \__teudot_add_step:nn #1 #2
+	{
+		\tl_if_head_is_group:nTF {#2}
+			{ \clist_set:Ne \l__teudot_step_clist { \str_lowercase:n #2 } }
+			{ \clist_set:Ne \l__teudot_step_clist { \str_lowercase:n {#2} } }
+		\clist_map_inline:Nn \l__teudot_step_clist
+			{
+				\str_set:Nn \l_tmpa_str {##1}
+				\seq_if_in:NVF \g__teudot_keys_seq \l_tmpa_str
+					{ \msg_error:nnn { teudot } { unknown } {##1} }
+			}
+		\seq_put_right:Ne \l__teudot_steps_seq
+			{ { \exp_not:V \l__teudot_step_clist } { \exp_not:n {#1} } }
+	}
+\cs_new_protected:Npn \__teudot_apply_step:
+	{
+		\tl_clear:N \teudot@steplabel
+		\int_compare:nT { 0 < \teudot@step <= \seq_count:N \l__teudot_steps_seq }
+			{
+				\use:e
+					{ \exp_not:N \__teudot_use_step:nn \seq_item:Nn \l__teudot_steps_seq { \teudot@step } }
+			}
+	}
+% #1 strands, #2 label, or empty
+\cs_new_protected:Npn \__teudot_use_step:nn #1 #2
+	{
+		\clist_set:Nn \l__teudot_show_clist {#1}
+		\str_if_eq:VnT \l__teudot_others_tl { show }
+			{ \tl_set:Nn \l__teudot_others_tl { grey } }
+		\tl_set:Nn \teudot@steplabel {#2}
+		\tl_if_blank:nT {#2}
+			{
+				\prop_get:NVNF \g__teudot_division_names_prop \l__teudot_division_str \teudot@steplabel
+					{ \tl_clear:N \teudot@steplabel }
+				\tl_if_empty:NT \teudot@steplabel
+					{ \tl_set:Ne \teudot@steplabel { \str_uppercase:V \l__teudot_division_str } }
+				\tl_if_empty:NF \teudot@steplabel { \tl_put_right:Nn \teudot@steplabel { :~ } }
+				\seq_clear:N \l__teudot_words_seq
+				\clist_map_inline:nn {#1}
+					{
+						\prop_get:NnNF \g__teudot_names_prop {##1} \l__teudot_name_tl
+							{ \tl_clear:N \l__teudot_name_tl }
+						\tl_if_empty:NT \l__teudot_name_tl
+							{ \tl_set:Ne \l__teudot_name_tl { \str_uppercase:n {##1} } }
+						\seq_put_right:NV \l__teudot_words_seq \l__teudot_name_tl
+					}
+				\tl_put_right:Ne \teudot@steplabel { \seq_use:Nn \l__teudot_words_seq { ,~ } }
+			}
+	}
+\cs_generate_variant:Nn \str_uppercase:n { V }
+\cs_generate_variant:Nn \prop_get:NnNF { NV }
 
 % Hidden text is set in the colour of the page, which keeps it in place across
 % line and page breaks (\phantom can't break a line, and opacity doesn't
@@ -340,7 +430,6 @@
 % colour running on over a line break comes out wrong in right-to-left text,
 % whose lines XeTeX reverses together with the colour changes in them, and a
 % word is never broken over two lines.
-\seq_new:N \l__teudot_words_seq
 \cs_new_protected:Npn \__teudot_colour:nn #1 #2
 	{
 		\seq_set_split_keep_spaces:Nnn \l__teudot_words_seq { ~ } {#2}

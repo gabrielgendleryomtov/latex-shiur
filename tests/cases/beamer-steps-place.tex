@@ -1,0 +1,19 @@
+% steps= outside a mekor does nothing on slides, with a warning.
+\documentclass{beamer}
+\usepackage{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah{j}{blue}
+\teudotsetup{steps={j=The J strand}}
+\begin{document}
+\begin{mekor}[Title]
+\begin{mekorlang}{english}
+\teudah{j}one
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! pages: 1
+%! page 1: Title
+%! page 1: one
+%! log: steps only works in a

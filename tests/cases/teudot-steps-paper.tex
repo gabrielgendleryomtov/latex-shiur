@@ -1,0 +1,27 @@
+% A handout has no steps, only the whole division.
+\documentclass{article}
+\usepackage{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah[name=Yahwist]{j}{blue}
+\declareteudah[name=Elohist]{e}{red}
+\declareteudah{r}{black}
+\declaredivision[name=Documentary Hypothesis]{dh}
+\newcommand{\source}[1]{\begin{mekor}\teudotsetup{#1}
+\begin{mekorlang}{hebrew}{כותרת}
+\teudah{dh=j}א \mekorbreak* \teudah{dh=e}ב
+\end{mekorlang}
+\begin{mekorlang}[Subtitle]{english}{\bavli{shabbat}{2a}}
+\teudah{dh=j}one \sham[rashi] \mekorbreak* \teudah{dh=e}two \teudah{dh=r}three \bavli{eruvin}{3b}
+\end{mekorlang}
+\end{mekor}}
+\begin{document}
+\source{division=dh, steps={j=The J strand, {e,R}, e=תווית}, others=omit}
+\source{division=dh}
+\end{document}
+
+%! pages: 1
+%! absent: strand
+%! absent: Documentary
+%! expect: 1.B. Shabbat 2aSubtitleone Rashi ad loc two three B. Eruvin 3b
+%! expect: 2.B. Shabbat 2aSubtitleone

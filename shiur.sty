@@ -429,7 +429,8 @@
 }
 \ifbool{shiur@beamer}{
 	% #1 body
-	\newcommand{\shiur@frame}[1]{%
+	\newcommand{\shiur@frame}[1]{\shiur@steps{\shiur@oneframe{#1}}}
+	\newcommand{\shiur@oneframe}[1]{%
 		\frame{\setcounter{shiur@parts}{1}\global\shiur@hashebrewfalse
 			\shiur@startbreaks\mareimekomot@startunit#1\mareimekomot@endunit\shiur@checkbreaks}%
 	}
@@ -528,6 +529,72 @@
 	}
 \cs_new_protected:Npn \__shiur_firstslide:T #1
 	{ \int_compare:nNnT \beamer@slideinframe = 1 {#1} }
+% teudot's steps: a source with teudot's steps= is shown again for each step, in a
+% frame each, then whole. Whether it has them is known only once its first frame
+% has run. Each frame starts from what came before the source, so that a \sham in it
+% means the same in all, and only the whole checks the breaks.
+\cs_new_protected:Npn \shiur@steps #1
+	{
+		\cs_if_exist:NTF \teudot@step
+			{
+				\__shiur_save_state:n { before }
+				\int_gset:Nn \teudot@step { 1 }
+				\int_gzero:N \teudot@stepcount
+				#1
+				\int_compare:nNnT \teudot@stepcount > 0 { \__shiur_next_step:n {#1} }
+				\int_gset:Nn \teudot@step { -1 }
+			}
+			{#1}
+	}
+\cs_new_protected:Npn \__shiur_next_step:n #1
+	{
+		\int_compare:nNnTF \teudot@step < \teudot@stepcount
+			{ \int_gincr:N \teudot@step }
+			{ \int_gzero:N \teudot@step }
+		\__shiur_restore_state:n { before }
+		#1
+		\int_compare:nNnF \teudot@step = 0 { \__shiur_next_step:n {#1} }
+	}
+\prg_new_conditional:Npnn \__shiur_if_step: { T, F, TF }
+	{
+		\cs_if_exist:NTF \teudot@step
+			{
+				\bool_lazy_and:nnTF
+					{ \int_compare_p:nNn \teudot@step > 0 }
+					{ \int_compare_p:nNn \teudot@stepcount > 0 }
+					{ \prg_return_true: } { \prg_return_false: }
+			}
+			{ \prg_return_false: }
+	}
+% #1 subtitle, #2 title of a mekorlang. On a step its label is the title of the first
+% mekorlang, and the others keep their titles; there are no subtitles.
+\cs_new_protected:Npn \shiur@heading #1 #2
+	{
+		\__shiur_if_step:TF
+			{
+				\int_compare:nNnTF \g__shiur_lang_int = 1
+					{
+						% the title may be a reference that a \sham in the text means
+						\hbox_set:Nn \l_tmpa_box {#2}
+						\textbf { \__shiur_steplabel:V \teudot@steplabel }
+					}
+					{ \textbf {#2} }
+			}
+			{ \textbf {#2} \shiur@subtitle {#1} }
+	}
+\bool_new:N \l__shiur_label_bool
+\cs_new_protected:Npn \__shiur_steplabel:n #1
+	{
+		\regex_match:nnTF { [\x{5D0}-\x{5EA}] } {#1}
+			{ \bool_set_true:N \l__shiur_label_bool }
+			{ \bool_set_false:N \l__shiur_label_bool }
+		\bool_lazy_and:nnTF
+			{ \str_if_eq_p:Vn \languagename { hebrew } }
+			{ ! \l__shiur_label_bool }
+			{ \textenglish {#1} }
+			{#1}
+	}
+\cs_generate_variant:Nn \__shiur_steplabel:n { V }
 % #1 the language of a mekorlang, whose name goes in the warnings
 \cs_new_protected:Npn \shiur@setlangname #1
 	{
@@ -556,16 +623,15 @@
 			}
 	}
 \cs_new_protected:Npn \shiur@checkbreaks
+	{ \__shiur_if_step:F { \__shiur_firstslide:T { \__shiur_check_breaks: } } }
+\cs_new_protected:Npn \__shiur_check_breaks:
 	{
-		\__shiur_firstslide:T
-			{
-				\bool_gset_false:N \g__shiur_breaks_bool
-				\seq_clear:N \l__shiur_breaks_seq
-				\seq_map_indexed_inline:Nn \g__shiur_breaks_seq
-					{ \__shiur_compare_breaks:nnn {##1} ##2 }
-				\bool_if:NT \g__shiur_breaks_bool
-					{ \shiur@breakwarning { \seq_use:Nnnn \l__shiur_breaks_seq { ~but~ } { ,~ } { ~but~ } } }
-			}
+		\bool_gset_false:N \g__shiur_breaks_bool
+		\seq_clear:N \l__shiur_breaks_seq
+		\seq_map_indexed_inline:Nn \g__shiur_breaks_seq
+			{ \__shiur_compare_breaks:nnn {##1} ##2 }
+		\bool_if:NT \g__shiur_breaks_bool
+			{ \shiur@breakwarning { \seq_use:Nnnn \l__shiur_breaks_seq { ~but~ } { ,~ } { ~but~ } } }
 	}
 % #1 position, #2 number of breaks, #3 language
 \cs_new_protected:Npn \__shiur_compare_breaks:nnn #1 #2 #3
@@ -653,21 +719,30 @@
 		#1
 		\tl_gclear:c { \__shiur_part_name: }
 		\__shiur_map_counters:N \__shiur_compare_counter:n
-		\tl_map_inline:Nn \g__shiur_state_tl
-			{
-				\str_if_in:nnTF {##1} { _int }
-					{ \tl_gset:ce { \__shiur_part_name: \cs_to_str:N ##1 } { \int_use:N ##1 } }
-					{ \cs_gset_eq:cN { \__shiur_part_name: \cs_to_str:N ##1 } ##1 }
-			}
+		\__shiur_save_state:n { \__shiur_part_name: }
 	}
 \cs_new_protected:Npn \shiur@skippart
 	{
 		\use:c { \__shiur_part_name: }
+		\__shiur_restore_state:n { \__shiur_part_name: }
+	}
+% #1 a name to save the variables under
+\cs_new_protected:Npn \__shiur_save_state:n #1
+	{
 		\tl_map_inline:Nn \g__shiur_state_tl
 			{
 				\str_if_in:nnTF {##1} { _int }
-					{ \int_gset:Nn ##1 { \use:c { \__shiur_part_name: \cs_to_str:N ##1 } } }
-					{ \cs_gset_eq:Nc ##1 { \__shiur_part_name: \cs_to_str:N ##1 } }
+					{ \tl_gset:ce { g__shiur_state_#1 \cs_to_str:N ##1 } { \int_use:N ##1 } }
+					{ \cs_gset_eq:cN { g__shiur_state_#1 \cs_to_str:N ##1 } ##1 }
+			}
+	}
+\cs_new_protected:Npn \__shiur_restore_state:n #1
+	{
+		\tl_map_inline:Nn \g__shiur_state_tl
+			{
+				\str_if_in:nnTF {##1} { _int }
+					{ \int_gset:Nn ##1 { \use:c { g__shiur_state_#1 \cs_to_str:N ##1 } } }
+					{ \cs_gset_eq:Nc ##1 { g__shiur_state_#1 \cs_to_str:N ##1 } }
 			}
 	}
 \cs_new_protected:Npn \shiur@ifseen { \bool_if:NTF \l__shiur_seen_bool }
@@ -784,8 +859,7 @@
 	\shiur@ifnew{\shiur@checkshem{#4}}%
 	{\interlinepenalty\@M\clubpenalty\@M\widowpenalty\@M
 	\noindent\textbf{\shiur@number{#1.\hspace{1em}}}%
-	\mareimekomot@clearattribution\textbf{#3}%
-	\shiur@subtitle{#2}%
+	\mareimekomot@clearattribution\shiur@heading{#2}{#3}%
 	\par}\nobreak\vspace{0.5em}\@afterheading\noindent
 	{\shiur@bodyfont\shiur@withpunct{\shiur@role}{\shiur@parts}{#4}\par}\vspace{1em}%
 }
