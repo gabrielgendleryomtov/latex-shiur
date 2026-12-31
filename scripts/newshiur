@@ -99,7 +99,8 @@ cat >"$dir/${name}_beamer.tex" <<EOF
 \\documentclass[british]{beamer}
 \\usepackage{shiur}
 
-\\usetheme{CambridgeUS}
+% Plain slides, with narrow margins. For a header and footer, add a theme here: \\usetheme{CambridgeUS}
+\\setbeamersize{text margin left=1em, text margin right=1em}
 \\setbeamertemplate{navigation symbols}{}
 
 \\input{${name}_body}
