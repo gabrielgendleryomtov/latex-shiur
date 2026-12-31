@@ -430,6 +430,8 @@ Option & Effect \\
 \texttt{sidebyside} & Put each Hebrew text and its translation in two columns, everywhere or
 	only with \texttt{sidebyside=slides} or \texttt{sidebyside=handouts} (see
 	\textit{Hebrew and English side by side}). \\
+\texttt{autobreak} & Split sources that are too long for a slide by themselves (see
+	\textit{Splitting a long source over several slides}). \\
 \texttt{attribution=off} & Leave out the authors given under headings by themselves. \\
 \texttt{accessible} & Set the handout in large print: 18\,pt type, with every other size
 	scaled to match, and unjustified text (ragged right for English, ragged left for
@@ -602,6 +604,25 @@ warns if they differ, or if a break has no text after it.
 
 \cs{mekorbreak*} splits without the ellipses, where nothing is cut, for example where a
 question ends and its answer begins.
+
+\paragraph{Breaks by themselves.} With the option \texttt{autobreak}, a source too long for its slide
+is split without any \cs{mekorbreak}, at the same place in each language.
+\cs{autobreak} and \cs{noautobreak} inside a \env{mekor} change one source. The breaks come
+\begin{itemize}
+\item between paragraphs, if the languages have as many;
+\item or else between verses marked with \cs{pasuk};
+\item or else between sentences, or in the end at commas. The languages seldom have the same number of these, so they
+	are matched by how far along the text they are. That is a guess, and a warning (which \texttt{buildshiur}
+	lists) asks you to check it. If it is wrong, put paragraph breaks at matching places, or a \cs{mekorbreak}.
+\end{itemize}
+Each slide takes as much as fits, and the last two share what they have, so that a source doesn't end with a
+slide of one line. A \cs{mekorbreak} of your own stays, and what is between two of them is split
+further if it needs it. A paragraph with nowhere to cut it stays too full, and
+\texttt{buildshiur} says so. All of a source's \texttt{steps=} are cut alike, and \texttt{compare=} and
+\texttt{passage=} choose their own slides.
+
+A \env{mekorlang} is found if it is in the \env{mekor} itself, in \verb|\mode<presentation>{...}|, or in a
+command of yours defined with \cs{newcommand}, but not in the argument of another command.
 
 \section{Fonts}
 \label{sec:fonts}

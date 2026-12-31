@@ -84,7 +84,7 @@ handouts (`slides` or `handouts` limits it to one).
 | `\setshiurfont{role}[options]{font}` | Choose the font for `hebrew`, `mikra` or `rashi`, with `fontspec` options. Unset roles get an installed font from a built-in list. |
 | `hearah` | A note for the maggid shiur (הערה), printed only with `maggidshiur`, and never on slides (but see [Notes for slides](#notes-for-slides)). Optional argument: its language. |
 | `\shekef{...}` | In a `hearah` outside the text: which slide (שקף) the note goes with from here on, by what it shows: `verse=12`, `passage=2` or `step=j` (with `teudot`), or `slide=last`. |
-| `\mekorbreak`, `\mekorbreak*` | Split a source over several slides, with or without an ellipsis at the cut. Handouts ignore it. Each language needs the same number: LaTeX warns if they differ. |
+| `\mekorbreak`, `\mekorbreak*` | Split a source over several slides, with or without an ellipsis at the cut. Handouts ignore it. Each language needs the same number: LaTeX warns if they differ. With the option `autobreak`, slides that are too full are split by themselves. |
 | `\iftranslations{bilingual}{Hebrew-only}` | Text for just one of the two versions. |
 | `\attribution{who}{where}{when}`, `\attribution{key}`, `\declareauthor` | "who, where, when", leaving out empty parts; or an author declared once with `\declareauthor[born=1895, died=1986, place=New York]{feinstein}{...}{R. Moshe Feinstein}`, in each language. A work declared with its author (`\declaresefer[author=feinstein, ...]`), or a built-in one not called by its author's name (the Mishnah Berurah, but not the Ritva), gives the author under a source's heading by itself, and a subtitle starting with `+` is added to it (once per work on a handout, and on the first slide of each source, as with any subtitle; `\noattribution` in a `mekor` leaves it out there, and the option `attribution=off` everywhere). A lone year gives both years it overlaps in the other calendar (5670 is 1909–10 in English); a full date, `{1}{kislev}{5611}` or `1850-11-05`, settles it. |
 | `\hdot`, `\Hdot`, `\sectionsymbol`, `\LORD`, `\YHWH`, `boxedtext` | ḥ, Ḥ, §, the name of God in small capitals as English Bibles print it, or as Y with small capitals HWH (in any font), and text in a box. |
@@ -114,6 +114,7 @@ FreeSerif. Documents that define `\hebrewfont` themselves keep it.
 | `slidenotes=screen`, `slidenotes=paper`, with `deck=NAME` | Make a document of the slides of `NAME.pdf` with their notes: see [Notes for slides](#notes-for-slides). |
 | `translations=false` | Leave out English translations of Hebrew sources. Sources written in English stay. |
 | `sidebyside`, `sidebyside=slides`, `sidebyside=handouts` | Put each Hebrew text and its translation side by side in two columns. For one source, `\sidebyside` or `\nosidebyside` inside its `mekor`. |
+| `autobreak` | Split sources that are too long for a slide by themselves, at the same place in each language. For one source, `\autobreak` or `\noautobreak` inside its `mekor`. |
 | `accessible`, `accessible=20pt` | Large-print handout: 18pt (or the given size), unjustified. Slides are unchanged. |
 
 ### One body, several versions
@@ -197,8 +198,6 @@ done
 
 Ideas for later versions, not yet planned in detail:
 
-- **Long sources that flow onto the next slide by themselves**, sharing each slide's space between
-  Hebrew and English the way an article paginates, instead of manual `\mekorbreak`s.
 - **A setting for how ח and כ are transliterated** in the English printed (now ḥ and kh: Menaḥot,
   Berakhot), for those who write ch, h or kh.
 - **A written-up prose version** of a shiur, made from the same body as its sheet and slides.
