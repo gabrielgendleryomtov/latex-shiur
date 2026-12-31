@@ -153,8 +153,10 @@ and slides. \texttt{sidebyside=slides} and \texttt{sidebyside=handouts} do it in
 \item A text with no translation, or whose translation is left out, has the full width. If two
 	Hebrew texts come before the English one, the second is beside it.
 \item A \env{hearah} between the two is printed after them.
-\item On a handout, a source too long for the page runs on to the next in both columns. The Hebrew may get ahead of the
-	English there, as the columns aren't matched line by line. Its footnotes are on the last of its pages.
+\item If both languages have the same number of paragraphs, each pair starts level.
+\item On a handout, a source too long for the page is cut at the same place in both columns: between
+	paragraphs or verses, or between sentences, which are matched as for \texttt{autobreak}, with a
+	warning to check them. If there is nowhere to cut it, each column runs on by itself. Its footnotes are on the last of its pages.
 \item Large-print handouts (\texttt{accessible}) and slides with \texttt{teudot}'s \texttt{compare=} keep one language
 	above the other.
 \end{itemize}
