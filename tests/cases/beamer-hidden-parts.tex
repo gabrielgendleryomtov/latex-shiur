@@ -1,0 +1,37 @@
+% Parts of a source hidden on a slide are typeset only on the first; later
+% slides must still carry on from what they changed: verses, the strand in force,
+% \sham, a pending ellipsis, and any counter.
+\documentclass{beamer}
+\usepackage{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah{j}{blue}
+\declareteudah{e}{red}
+\newcounter{things}
+\newcommand{\thing}{\stepcounter{things}n\arabic{things}}
+\newcommand{\countrun}{\typeout{RUN}}
+\resetcounteronoverlays{things}
+\begin{document}
+\begin{mekor}[\tanach{Genesis}{37:1}]\teudotsetup{show=j, others=omit}
+\begin{mekorlang}{hebrew}
+\perek{37}א \mekorbreak* \pasuk ב \mekorbreak* \pasuk ג
+\end{mekorlang}
+\begin{mekorlang}{english}
+\perek{37}\teudah{j}One \thing{} \teudah{e}hidden \mekorbreak* \pasuk hidden still \teudah{j}two \thing{} \bavli{shabbat}{2a}
+\mekorbreak* \pasuk three \thing{} \sham[rashi] \mekorbreak* \pasuk\countrun four \thing
+\end{mekorlang}
+\end{mekor}
+\begin{mekor*}[\sham]
+\begin{mekorlang}{english}
+Next \thing.
+\end{mekorlang}
+\end{mekor*}
+\end{document}
+
+%! pages: 5
+%! page 1: One n1
+%! page 2: two n2 B. Shabbat 2a
+%! page 3: three n3 Rashi ad loc
+%! page 4: four n4
+%! page 5: Next n5
+%! absent: hidden

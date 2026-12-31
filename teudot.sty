@@ -124,6 +124,13 @@
 \bool_new:N \g__teudot_gapbefore_bool
 \bool_new:N \g__teudot_gapafter_bool
 \bool_new:N \g__teudot_shown_bool
+% (\teudot@state lists them, for a package that skips text it has typeset before,
+% as shiur does on slides)
+\tl_const:Nn \teudot@state
+	{
+		\g__teudot_current_tl \g__teudot_pending_seq \g__teudot_gapbefore_bool
+		\g__teudot_gapafter_bool \g__teudot_shown_bool
+	}
 \cs_new_protected:Npn \teudot@reset
 	{
 		\tl_gclear:N \g__teudot_current_tl

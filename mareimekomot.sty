@@ -1876,6 +1876,9 @@
 \cs_new_protected:Npn \mareimekomot@normalise #1 #2 { \__mm_normalise:Nn #1 {#2} }
 % for packages: forget the last reference, or note that one was made since
 \cs_new_protected:Npn \mareimekomot@forget { \tl_gclear:N \g__mm_last_tl }
+% the variables that text changes for the text after it, for a package that skips
+% text it has typeset before (shiur, on slides)
+\tl_const:Nn \mareimekomot@state { \g__mm_last_tl \g__mm_referred_bool }
 \cs_new_protected:Npn \mareimekomot@startunit { \bool_gset_false:N \g__mm_referred_bool }
 \cs_new_protected:Npn \mareimekomot@endunit
 	{ \bool_if:NF \g__mm_referred_bool { \tl_gclear:N \g__mm_last_tl } }

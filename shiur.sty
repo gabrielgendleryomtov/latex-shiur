@@ -218,9 +218,24 @@
 \tl_new:N \l__shiur_text_tl
 \tl_new:N \l__shiur_missing_tl
 \regex_new:N \l__shiur_missing_regex
+% (On a source's later slides the text found on the first is used again.)
+\bool_new:N \l__shiur_seen_bool
+\int_new:N \g__shiur_lang_int
 \cs_new_protected:Npn \shiur@withpunct #1 #2 #3
 	{
-		\tl_set:Nn \l__shiur_text_tl {#3}
+		\bool_if:NTF \l__shiur_seen_bool
+			{ \tl_set_eq:Nc \l__shiur_text_tl { g__shiur_punct_ \int_use:N \g__shiur_lang_int _tl } }
+			{
+				\__shiur_mark_punct:nn {#1} {#3}
+				\legacy_if:nT { shiur@beamer }
+					{ \tl_gset_eq:cN { g__shiur_punct_ \int_use:N \g__shiur_lang_int _tl } \l__shiur_text_tl }
+			}
+		\exp_args:NV #2 \l__shiur_text_tl
+	}
+% #1 role, #2 text
+\cs_new_protected:Npn \__shiur_mark_punct:nn #1 #2
+	{
+		\tl_set:Nn \l__shiur_text_tl {#2}
 		\str_if_eq:nnF {#1} { hebrew }
 			{
 				\tl_clear:N \l__shiur_missing_tl
@@ -240,7 +255,6 @@
 							{ \c{shiur@punct} \cB\{ \0 \cE\} } \l__shiur_text_tl
 					}
 			}
-		\exp_args:NV #2 \l__shiur_text_tl
 	}
 \ExplSyntaxOff
 
@@ -494,7 +508,7 @@
 % #1 the text after a break, #2 if the break is \mekorbreak*, #3 if not
 \cs_new_protected:Npn \shiur@ifstarred #1
 	{
-		\regex_match:nnTF { \A \* } {#1} { \use_i:nn } { \use_ii:nn }
+		\tl_if_head_eq_charcode:nNTF {#1} * { \use_i:nn } { \use_ii:nn }
 	}
 \ExplSyntaxOff
 % Slide k shows part k of each mekorlang, so the languages of a mekor need the
@@ -508,7 +522,10 @@
 \bool_new:N \g__shiur_breaks_bool
 \tl_new:N \shiur@langname
 \cs_new_protected:Npn \shiur@startbreaks
-	{ \seq_gclear:N \g__shiur_breaks_seq }
+	{
+		\seq_gclear:N \g__shiur_breaks_seq
+		\int_gzero:N \g__shiur_lang_int
+	}
 \cs_new_protected:Npn \__shiur_firstslide:T #1
 	{ \int_compare:nNnT \beamer@slideinframe = 1 {#1} }
 % #1 the language of a mekorlang, whose name goes in the warnings
@@ -566,6 +583,95 @@
 	}
 \cs_new_protected:Npn \shiur@breakwarning #1
 	{ \PackageWarning { shiur } { Source~\themekor \space has~#1 } }
+
+% Every slide of a frame runs the whole frame, so typesetting the hidden parts on
+% each would make the time grow with the square of their number. They are typeset
+% once, on the first slide, noting what each changes for the text after it: LaTeX's
+% counters, by how much, and the variables below, to what. On later slides a
+% hidden part only makes those changes again.
+%
+% \shiur@startlang{text} starts a mekorlang, and finds whether an earlier slide of
+% this frame had it, by its place in the frame, the frame's line and its text.
+\tl_new:N \l__shiur_lang_tl
+\cs_new_protected:Npn \shiur@startlang #1
+	{
+		\legacy_if:nT { shiur@beamer }
+			{
+				\int_gincr:N \g__shiur_lang_int
+				\tl_set:Ne \l__shiur_lang_tl
+					{ { \int_use:N \tex_inputlineno:D } { \themekor } { \exp_not:n {#1} } }
+				\bool_set_false:N \l__shiur_seen_bool
+				\int_compare:nNnF \beamer@slideinframe = 1
+					{
+						\tl_if_eq:cNT { g__shiur_lang_ \int_use:N \g__shiur_lang_int _tl } \l__shiur_lang_tl
+							{ \bool_set_true:N \l__shiur_seen_bool }
+					}
+				\tl_gset_eq:cN { g__shiur_lang_ \int_use:N \g__shiur_lang_int _tl } \l__shiur_lang_tl
+			}
+	}
+% for checks of the text that needn't be made again
+\cs_new_protected:Npn \shiur@ifnew #1
+	{ \bool_if:NF \l__shiur_seen_bool {#1} }
+\tl_new:N \g__shiur_state_tl
+\AtBeginDocument
+	{
+		\tl_gset:Nn \g__shiur_state_tl
+			{ \g__shiur_perek_int \g__shiur_pasuk_int \g__shiur_verses_bool \g__shiur_dilug_bool }
+		\tl_gput_right:NV \g__shiur_state_tl \mareimekomot@state
+		\cs_if_exist:NT \teudot@state { \tl_gput_right:NV \g__shiur_state_tl \teudot@state }
+	}
+\cs_new:Npn \__shiur_part_name: { g__shiur_part_ \int_use:N \g__shiur_lang_int _ \arabic { shiur@part } }
+% these count the parts themselves
+\clist_const:Nn \c__shiur_partcounters_clist { page, shiur@part, shiur@parts }
+\cs_new_protected:Npn \__shiur_map_counters:N #1
+	{
+		\group_begin:
+		\cs_set_eq:NN \@elt #1
+		\cl@@ckpt
+		\group_end:
+	}
+\cs_new_protected:Npn \__shiur_note_counter:n #1
+	{ \tl_gset:ce { g__shiur_was_#1_tl } { \int_use:c { c@#1 } } }
+\cs_new_protected:Npn \__shiur_compare_counter:n #1
+	{
+		\int_compare:nNnF { \use:c { c@#1 } } = { \use:c { g__shiur_was_#1_tl } }
+			{
+				\clist_if_in:NnF \c__shiur_partcounters_clist {#1}
+					{
+						\tl_gput_right:ce { \__shiur_part_name: }
+							{
+								\int_gadd:Nn \exp_not:c { c@#1 }
+									{ \int_eval:n { \use:c { c@#1 } - \use:c { g__shiur_was_#1_tl } } }
+							}
+					}
+			}
+	}
+% #1 code that typesets a part
+\cs_new_protected:Npn \shiur@recordpart #1
+	{
+		\__shiur_map_counters:N \__shiur_note_counter:n
+		#1
+		\tl_gclear:c { \__shiur_part_name: }
+		\__shiur_map_counters:N \__shiur_compare_counter:n
+		\tl_map_inline:Nn \g__shiur_state_tl
+			{
+				\str_if_in:nnTF {##1} { _int }
+					{ \tl_gset:ce { \__shiur_part_name: \cs_to_str:N ##1 } { \int_use:N ##1 } }
+					{ \cs_gset_eq:cN { \__shiur_part_name: \cs_to_str:N ##1 } ##1 }
+			}
+	}
+\cs_new_protected:Npn \shiur@skippart
+	{
+		\use:c { \__shiur_part_name: }
+		\tl_map_inline:Nn \g__shiur_state_tl
+			{
+				\str_if_in:nnTF {##1} { _int }
+					{ \int_gset:Nn ##1 { \use:c { \__shiur_part_name: \cs_to_str:N ##1 } } }
+					{ \cs_gset_eq:Nc ##1 { \__shiur_part_name: \cs_to_str:N ##1 } }
+			}
+	}
+\cs_new_protected:Npn \shiur@ifseen { \bool_if:NTF \l__shiur_seen_bool }
+\cs_generate_variant:Nn \tl_if_eq:NNT { c }
 \ExplSyntaxOff
 \ifbool{shiur@beamer}{
 	\newcounter{shiur@part}
@@ -596,9 +702,12 @@
 	}
 	% #1 text, #2 what follows it
 	\newcommand{\shiur@part}[2]{%
-		\expandafter\alt\expandafter<\the\value{shiur@part}>%
-			{\shiur@before#1#2}{\setbox\z@\vbox{\shiur@before#1#2}}%
+		\shiur@ifseen
+			{\shiur@altpart{\shiur@before#1#2}{\shiur@skippart}}
+			{\shiur@recordpart{\shiur@altpart{\shiur@before#1#2}{\setbox\z@\vbox{\shiur@before#1#2}}}}%
 	}
+	% #1 on the part's slide, #2 on the others
+	\newcommand{\shiur@altpart}{\expandafter\alt\expandafter<\the\value{shiur@part}>}
 }{
 	\newcommand{\shiur@parts}[1]{\shiur@teudot{true}{#1}}
 }
@@ -672,7 +781,7 @@
 \newcommand{\shiur@bodyfont}{}
 \newcommand{\shiur@role}{hebrew}
 \newcommand{\shiur@mekorlang}[4]{%
-	\shiur@checkshem{#4}%
+	\shiur@ifnew{\shiur@checkshem{#4}}%
 	{\interlinepenalty\@M\clubpenalty\@M\widowpenalty\@M
 	\noindent\textbf{\shiur@number{#1.\hspace{1em}}}%
 	\mareimekomot@clearattribution\textbf{#3}%
@@ -685,11 +794,12 @@
 % follow {language} directly, it takes the mekor's heading
 \NewDocumentEnvironment{mekorlang}{O{} m !g +b}{%
 	\shiur@resetverses
+	\shiur@startlang{#4}%
 	\shiur@setlangname{#2}%
 	\shiur@ifhebrew{#2}
 		{\global\shiur@hashebrewtrue
 		\def\shiur@role{#2}%
-		\def\shiur@bodyfont{\shiur@rolefont{#2}\ifstrequal{#2}{mikra}{\shiur@checktrop{#4}}{}}%
+		\def\shiur@bodyfont{\shiur@rolefont{#2}\ifstrequal{#2}{mikra}{\shiur@ifnew{\shiur@checktrop{#4}}}{}}%
 		\begin{hebrew}\shiur@hebrewblock{\shiur@mekorlang{\hebrewnumeral{\themekor}}{#1}
 			{\IfValueTF{#3}{#3}{\shiur@mekortitle}}{#4}}\end{hebrew}\par}
 		{\ifboolexpr{not bool{shiur@translations} and bool{shiur@hashebrew}}
