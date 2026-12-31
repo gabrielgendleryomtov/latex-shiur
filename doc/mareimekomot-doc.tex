@@ -395,7 +395,8 @@ does.
 \section{Authors}\label{sec:authors}
 
 \begin{Verbatim}
-\declareauthor[born=..., died=..., place=...]{keys}{Hebrew}{English}
+\declareauthor[born=..., died=..., dates=..., place=...]
+  {keys}{Hebrew}{English}
 \end{Verbatim}
 declares an author, and \cs{attribution}\verb|{key}| gives them: their name, their dates if
 known, and where they lived.
@@ -412,14 +413,19 @@ written in any of these ways, here and in \texttt{year=} (section below):
 \item A number, AM (\verb|5692|) or CE (\verb|1932|): one above 3760 is taken as AM. Each year of
 one calendar overlaps two of the other, so the language that wasn't given a year shows both:
 \verb|5670| is \texthebrew{תר״ע} in Hebrew and 1909--10 in English, and \verb|1940| is 1940 in
-English and \texthebrew{ת״ש--תש״א} in Hebrew. Within a lifespan they are joined with a slash,
+English and \texthebrew{ת״ש–תש״א} in Hebrew. Within a lifespan they are joined with a slash,
 since a dash already separates birth from death: (1850/51--1940).
 \item A full date, which settles both years: a Hebrew one as \verb|{1}{kislev}{5611}|, the
 arguments of \cs{taarich}, or a civil one as \verb|1850-11-05|, as for \cs{taarich}\verb|[civil]|.
 Only the year is printed.
-\item \verb|{Hebrew}{English}|, or anything else that isn't a number, such as \verb|c. 1290|,
-printed as written. A place is given in the same way.
+\item \verb|c. 1290|, about that year, in either calendar: ``c. 1290'' in English and
+\texthebrew{בערך ה׳נ׳} in Hebrew. The other calendar's year is then simply 3760 more or less, as
+the exact one isn't known.
+\item \verb|{Hebrew}{English}|, or anything else, printed as written. A place is given in the
+same way.
 \end{itemize}
+If the dates are known only roughly, \texttt{dates=} is printed as written instead of
+\texttt{born=} and \texttt{died=}: \verb|dates=13th century|, or one in each language.
 
 These authors of the built-in works are declared:
 \begin{center}
@@ -452,7 +458,8 @@ Keys & English & Hebrew \\
 \end{center}
 A built-in work by one author names the author, for a source's heading (below), unless the work
 is called by the author's name: the Mishnah Berurah gives R. Yisrael Meir Kagan, but Rashi and the
-Ritva give nothing. Where sources disagree about a year, it has ``c.'' before it. A document that
+Ritva give nothing. Where a year is uncertain, it has ``c.'' before it; the sources are in comments in
+\texttt{mareimekomot.sty}. A document that
 wants other details declares the author again.
 
 \cs{attribution}\verb|{who}{where}{when}|, with three arguments, gives them as written,
