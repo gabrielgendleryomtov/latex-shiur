@@ -441,10 +441,10 @@
 }{
 	\NewDocumentEnvironment{mekor}{o}
 		{\refstepcounter{mekor}\shiur@setmekortitle{#1}\global\shiur@hashebrewfalse
-			\mareimekomot@startunit}
+			\shiur@startbreaks\mareimekomot@startunit}
 		{\mareimekomot@endunit\vspace{0.5em}}
 	\NewDocumentEnvironment{mekor*}{o}
-		{\shiur@setmekortitle{#1}\global\shiur@hashebrewfalse\mareimekomot@startunit}
+		{\shiur@setmekortitle{#1}\global\shiur@hashebrewfalse\shiur@startbreaks\mareimekomot@startunit}
 		{\mareimekomot@endunit\vspace{0.5em}}
 }
 
@@ -521,6 +521,8 @@
 \seq_new:N \l__shiur_breaks_seq
 \int_new:N \g__shiur_breaks_int
 \bool_new:N \g__shiur_breaks_bool
+% what is counted: slide breaks, or passages
+\tl_new:N \g__shiur_breakword_tl
 \tl_new:N \shiur@langname
 \cs_new_protected:Npn \shiur@startbreaks
 	{
@@ -583,6 +585,18 @@
 			{ \textbf {#2} \shiur@subtitle {#1} }
 	}
 \bool_new:N \l__shiur_label_bool
+% Slides with teudot's columns have only the first mekorlang's title, for room.
+\cs_new_protected:Npn \shiur@ifheading #1
+	{
+		\bool_lazy_all:nF
+			{
+				{ \legacy_if_p:n { shiur@beamer } }
+				{ \int_compare_p:nNn \g__shiur_lang_int > 1 }
+				{ \cs_if_exist_p:N \teudot@ifselecting }
+				{ ! \seq_if_empty_p:c { l__teudot_columns_seq } }
+			}
+			{#1}
+	}
 \cs_new_protected:Npn \__shiur_steplabel:n #1
 	{
 		\regex_match:nnTF { [\x{5D0}-\x{5EA}] } {#1}
@@ -613,7 +627,11 @@
 					{ \int_gincr:N \g__shiur_breaks_int }
 			}
 	}
-\cs_new_protected:Npn \shiur@resetbreaks { \int_gzero:N \g__shiur_breaks_int }
+\cs_new_protected:Npn \shiur@resetbreaks
+	{
+		\int_gzero:N \g__shiur_breaks_int
+		\tl_gset:Nn \g__shiur_breakword_tl { slide~break }
+	}
 \cs_new_protected:Npn \shiur@notebreaks
 	{
 		\int_compare:nNnT \g__shiur_breaks_int > 0
@@ -640,7 +658,7 @@
 			{
 				\int_gset:Nn \g__shiur_breaks_int {#2}
 				\seq_put_right:Ne \l__shiur_breaks_seq
-					{ #2~slide~break \int_compare:nNnF {#2} = 1 { s } ~in~#3 }
+					{ #2~\g__shiur_breakword_tl \int_compare:nNnF {#2} = 1 { s } ~in~#3 }
 			}
 			{
 				\int_compare:nNnF {#2} = \g__shiur_breaks_int { \bool_gset_true:N \g__shiur_breaks_bool }
@@ -661,9 +679,9 @@
 \tl_new:N \l__shiur_lang_tl
 \cs_new_protected:Npn \shiur@startlang #1
 	{
+		\int_gincr:N \g__shiur_lang_int
 		\legacy_if:nT { shiur@beamer }
 			{
-				\int_gincr:N \g__shiur_lang_int
 				\tl_set:Ne \l__shiur_lang_tl
 					{ { \int_use:N \tex_inputlineno:D } { \themekor } { \exp_not:n {#1} } }
 				\bool_set_false:N \l__shiur_seen_bool
@@ -753,7 +771,8 @@
 	% whether the break before the current part is marked with an ellipsis
 	\newif\ifshiur@midbreak
 	% #1 text
-	\newcommand{\shiur@parts}[1]{%
+	\newcommand{\shiur@parts}[1]{\shiur@ifpassages{\shiur@passages{#1}}{\shiur@breakparts{#1}}}
+	\newcommand{\shiur@breakparts}[1]{%
 		\setcounter{shiur@part}{0}%
 		\shiur@midbreakfalse
 		\shiur@resetbreaks
@@ -784,8 +803,61 @@
 	% #1 on the part's slide, #2 on the others
 	\newcommand{\shiur@altpart}{\expandafter\alt\expandafter<\the\value{shiur@part}>}
 }{
-	\newcommand{\shiur@parts}[1]{\shiur@teudot{true}{#1}}
+	\newcommand{\shiur@parts}[1]{\shiur@ifpassages{\shiur@passages{#1}}{\shiur@teudot{true}{#1}}}
 }
+
+% Passages chosen with teudot's passage= or compare=: a slide each, or one after
+% another on a handout, without the text's own slide breaks.
+\newcommand{\shiur@startbody}{\shiur@ifpassages{}{\noindent}}
+\ExplSyntaxOn
+\cs_new_protected:Npn \shiur@ifpassages
+	{ \cs_if_exist:NTF \teudot@ifselecting { \teudot@ifselecting } { \use_ii:nn } }
+\tl_new:N \l__shiur_passages_tl
+\cs_new_protected:Npn \shiur@passages #1
+	{
+		\tl_set:Nn \l__shiur_passages_tl {#1}
+		\regex_replace_all:nnN { \c{mekorbreak} \*? \s* } { } \l__shiur_passages_tl
+		\cs_set_eq:NN \teudot@restart \shiur@resetverses
+		\cs_set_eq:NN \teudot@label \__shiur_steplabel:n
+		% the columns have labels over the first mekorlang only
+		\int_compare:nNnTF \g__shiur_lang_int = 1 { \teudot@labelstrue } { \teudot@labelsfalse }
+		\exp_args:NV \teudot@findpassages \l__shiur_passages_tl
+		% columns are narrow for a slide
+		\bool_lazy_and:nnT
+			{ \legacy_if_p:n { shiur@beamer } }
+			{ ! \seq_if_empty_p:c { l__teudot_columns_seq } }
+			{ \str_if_eq:VnTF \languagename { hebrew } { \small } { \footnotesize } }
+		\legacy_if:nTF { shiur@beamer }
+			{ \exp_args:NV \__shiur_passage_slides:n \l__shiur_passages_tl }
+			{ \exp_args:NV \__shiur_passage_blocks:n \l__shiur_passages_tl }
+	}
+\cs_new_protected:Npn \__shiur_passage_blocks:n #1
+	{
+		\seq_map_indexed_inline:Nn \teudot@passages
+			{
+				\int_compare:nNnT {##1} > 1 { \par \vspace { 0.5em } \teudot@labelsfalse }
+				\__shiur_start_passage: \teudot@passage {##2} {#1}
+			}
+	}
+\cs_new_protected:Npn \__shiur_passage_slides:n #1
+	{
+		\int_gset:Nn \g__shiur_breaks_int { \seq_count:N \teudot@passages }
+		\tl_gset:Nn \g__shiur_breakword_tl { passage }
+		\shiur@notebreaks
+		\shiur@midbreakfalse
+		\int_compare:nNnT { \seq_count:N \teudot@passages } > { \value { shiur@parts } }
+			{ \setcounter { shiur@parts } { \seq_count:N \teudot@passages } }
+		\seq_map_indexed_inline:Nn \teudot@passages
+			{
+				\setcounter { shiur@part } {##1}
+				\tl_set:Nn \shiur@before { }
+				\shiur@part { \__shiur_start_passage: \teudot@passage {##2} {#1} } { }
+			}
+	}
+% columns start in vertical mode, but a passage alone is a paragraph
+\cs_new_protected:Npn \__shiur_start_passage:
+	{ \seq_if_empty:cT { l__teudot_columns_seq } { \noindent } }
+\ExplSyntaxOff
 
 % The line under a heading: the subtitle, or without one the author that the
 % heading's work gives. A subtitle that starts with + is added to the author, after
@@ -857,10 +929,12 @@
 \newcommand{\shiur@role}{hebrew}
 \newcommand{\shiur@mekorlang}[4]{%
 	\shiur@ifnew{\shiur@checkshem{#4}}%
-	{\interlinepenalty\@M\clubpenalty\@M\widowpenalty\@M
-	\noindent\textbf{\shiur@number{#1.\hspace{1em}}}%
-	\mareimekomot@clearattribution\shiur@heading{#2}{#3}%
-	\par}\nobreak\vspace{0.5em}\@afterheading\noindent
+	\shiur@ifheading{%
+		{\interlinepenalty\@M\clubpenalty\@M\widowpenalty\@M
+		\noindent\textbf{\shiur@number{#1.\hspace{1em}}}%
+		\mareimekomot@clearattribution\shiur@heading{#2}{#3}%
+		\par}\nobreak\vspace{0.5em}}%
+	\@afterheading\shiur@startbody
 	{\shiur@bodyfont\shiur@withpunct{\shiur@role}{\shiur@parts}{#4}\par}\vspace{1em}%
 }
 

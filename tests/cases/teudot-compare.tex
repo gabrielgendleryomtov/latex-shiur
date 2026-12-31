@@ -1,0 +1,33 @@
+% Passages marked in \teudah: compare= shows them by two divisions, in columns whose
+% lines are the same; passage= shows one alone. A cut within a verse has an ellipsis,
+% and the first verse its number. Without them the marks do nothing.
+\documentclass{article}
+\usepackage{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah{j}{blue}
+\declareteudah{e}{red}
+\declaredivision[name=Documentary]{dh}
+\declaredivision{sh}
+\newcommand{\source}[1]{\begin{mekor}[\tanach{genesis}{28:10-13}]\teudotsetup{#1}
+\begin{mekorlang}{hebrew}
+\pasuk[28:10] \teudah{dh=j, sh=e}אלף \pasuk \teudah{passage=1}בית \teudah{sh=j}גימל. \pasuk \teudah{passage=}דלת
+\end{mekorlang}
+\begin{mekorlang}{english}
+\pasuk[28:10] \teudah{dh=j, sh=e}Alpha \pasuk beta, \teudah{passage=1}gamma \teudah{sh=j}delta. \mekorbreak* \pasuk epsilon, \teudah{passage=}zeta. \pasuk \teudah{passage=x, dh=e}eta \pasuk \teudah{passage=}theta.
+\end{mekorlang}
+\end{mekor}}
+\begin{document}
+\source{division=dh}
+\source{division=dh, passage=1}
+\source{compare={dh, sh=Supplementary}, passage=1}
+\begin{teudot}[compare={dh,sh}]\teudah{dh=j,passage=1}Iota \teudah{dh=e}kappa \teudah{passage=}lambda\end{teudot}
+\end{document}
+
+%! pages: 1
+%! expect: (28:10) Alpha (11) beta, gamma delta. (12) epsilon, zeta. (13) eta (14) theta.
+%! expect: (11) ... gamma delta. (12) epsilon ...
+%! expect: Documentary
+%! expect: Supplementary
+%! expect: Iota kappa ...
+%! absent: lambda

@@ -69,12 +69,16 @@
 		\tl_clear:N \l__teudot_name_tl
 		\keys_set:nn { teudot / declare } {#1}
 		\str_set:Ne \l_tmpa_str { \str_lowercase:n {#2} }
+		\str_if_eq:VnT \l_tmpa_str { passage }
+			{ \msg_error:nn { teudot } { division-passage } }
 		\seq_if_in:NVF \g__teudot_divisions_seq \l_tmpa_str
 			{ \seq_gput_right:NV \g__teudot_divisions_seq \l_tmpa_str }
 		\prop_gput:NVV \g__teudot_division_names_prop \l_tmpa_str \l__teudot_name_tl
 	}
 \msg_new:nnn { teudot } { unknown-division }
 	{ Unknown~division~`#1'.~Declare~it~with~\iow_char:N\\declaredivision. }
+\msg_new:nnn { teudot } { division-passage }
+	{ A~division~can't~be~called~passage,~which~marks~passages~in~\iow_char:N\\teudah. }
 \str_new:N \l__teudot_division_str
 % #1 a division, or empty for none
 \cs_new_protected:Npn \__teudot_choose:n #1
@@ -122,6 +126,8 @@
 \keys_define:nn { teudot }
 	{
 		division .code:n = \__teudot_choose:n {#1},
+		passage .code:n = \clist_set:Nn \l__teudot_passages_clist {#1},
+		compare .code:n = \__teudot_compare:n {#1},
 		steps .code:n = \__teudot_steps:n {#1},
 		show .code:n = \clist_set:Ne \l__teudot_show_clist { \str_lowercase:n {#1} },
 		others .choices:nn = { show, grey, ghost, omit }
@@ -313,22 +319,40 @@
 	}
 \msg_new:nnn { teudot } { unknown }
 	{ Unknown~strand~`#1'.~Declare~it~with~\iow_char:N\\declareteudah. }
+% #1 text: splits it at each \teudah, into \l__teudot_pieces_seq. Each piece but the
+% first starts with a \q_mark, which keeps the braces of one with nothing after them
+% (two \teudah in a row); then \__teudot_says:n gives what the \teudah says, and
+% \__teudot_after:n the text after it.
+\cs_new_protected:Npn \__teudot_split:n #1
+	{
+		\tl_set:Nn \l__teudot_piece_tl {#1}
+		\tl_replace_all:Nnn \l__teudot_piece_tl { \teudah } { \teudah \q_mark }
+		\seq_set_split_keep_spaces:NnV \l__teudot_pieces_seq { \teudah } \l__teudot_piece_tl
+	}
+\cs_generate_variant:Nn \seq_set_split_keep_spaces:Nnn { NnV }
+\cs_new:Npn \__teudot_says:n #1
+	{ \exp_args:Ne \tl_head:n { \tl_tail:n {#1} } }
+\cs_new:Npn \__teudot_after:n #1
+	{ \exp_args:Ne \tl_tail:n { \tl_tail:n {#1} } }
 % #1 text marked with \teudah
 \cs_new_protected:Npn \teudot@process #1
 	{
 		\group_begin:
 		\colorlet { teudot@base } { . }
-		\seq_set_split_keep_spaces:Nnn \l__teudot_pieces_seq { \teudah } {#1}
+		\__teudot_split:n {#1}
 		% the text before the first \teudah stays in the strand in force
 		\seq_pop_left:NN \l__teudot_pieces_seq \l__teudot_text_tl
 		\seq_map_inline:Nn \l__teudot_pieces_seq
 			{
-				\tl_set:Ne \l__teudot_piece_tl { \tl_tail:n {##1} }
+				\tl_set:Ne \l__teudot_piece_tl { \__teudot_after:n {##1} }
 				\regex_replace_once:nnN { \A \s+ } { } \l__teudot_piece_tl
 				\tl_set_eq:NN \l__teudot_strand_tl \g__teudot_current_tl
-				\exp_args:Ne \__teudot_switch:n { \tl_head:n {##1} }
+				\exp_args:Ne \__teudot_switch:n { \__teudot_says:n {##1} }
 				% a marker for another division doesn't break the text, or the word, it is in
-				\tl_if_eq:NNF \l__teudot_strand_tl \g__teudot_current_tl
+				% (but in columns side by side every marker does, so that lines are the same)
+				\bool_lazy_and:nnF
+					{ \tl_if_eq_p:NN \l__teudot_strand_tl \g__teudot_current_tl }
+					{ ! \l__teudot_columns_bool }
 					{
 						\teudot@activetrue
 						\__teudot_piece:VV \g__teudot_current_tl \l__teudot_text_tl
@@ -355,6 +379,11 @@
 \cs_new_protected:Npn \__teudot_switch_one:nn #1 #2
 	{
 		\str_set:Ne \l_tmpa_str { \str_lowercase:n {#1} }
+		\str_if_eq:VnF \l_tmpa_str { passage }
+			{ \__teudot_switch_division:nn {#1} {#2} }
+	}
+\cs_new_protected:Npn \__teudot_switch_division:nn #1 #2
+	{
 		\__teudot_check_division:V \l_tmpa_str
 		\str_if_eq:VVT \l_tmpa_str \l__teudot_division_str
 			{ \tl_set:Nn \l__teudot_strand_tl {#2} }
@@ -591,6 +620,378 @@
 		\teudot@reset
 	}
 
+%                         **************
+%                         ** PASSAGES **
+%                         **************
+
+% \teudah{passage=1} starts a passage, which can have any name and lasts until
+% \teudah{passage=} or another; passage={1,2} is in both, where two overlap. passage=1
+% as a setting shows that passage alone, and compare={dh=label, sh=label} shows
+% passages (all, or those passage= names; the whole text if none is marked) by
+% several divisions, in columns that differ only in colour.
+%
+% For shiur:
+% - \teudot@ifselecting{true}{false}: whether the settings ask for passages;
+% - \teudot@findpassages{text} puts those to show in \teudot@passages, a sequence;
+% - \teudot@passage{name}{text} typesets one, in vertical mode for columns, with
+%   the labels over them if \ifteudot@labels;
+% - \teudot@restart runs before a text is begun again (shiur resets its verses).
+\clist_new:N \l__teudot_passages_clist
+\seq_new:N \l__teudot_columns_seq
+\seq_new:N \teudot@passages
+\bool_new:N \l__teudot_columns_bool
+\newif \ifteudot@labels
+\teudot@labelstrue
+\cs_new_protected:Npn \teudot@restart { }
+\cs_new_protected:Npn \__teudot_compare:n #1
+	{
+		\seq_clear:N \l__teudot_columns_seq
+		\keyval_parse:nnn { \__teudot_add_column:n } { \__teudot_add_column:nn } {#1}
+	}
+\cs_new_protected:Npn \__teudot_add_column:n #1
+	{
+		\prop_get:NeNF \g__teudot_division_names_prop { \str_lowercase:n {#1} } \l__teudot_name_tl
+			{ \tl_clear:N \l__teudot_name_tl }
+		\tl_if_empty:NT \l__teudot_name_tl
+			{ \tl_set:Ne \l__teudot_name_tl { \str_uppercase:n {#1} } }
+		\exp_args:NnV \__teudot_add_column:nn {#1} \l__teudot_name_tl
+	}
+\cs_generate_variant:Nn \prop_get:NnNF { Ne }
+% #1 division, #2 label
+\cs_new_protected:Npn \__teudot_add_column:nn #1 #2
+	{
+		\str_set:Ne \l_tmpa_str { \str_lowercase:n {#1} }
+		\__teudot_check_division:V \l_tmpa_str
+		\seq_put_right:Nn \l__teudot_columns_seq { {#1} {#2} }
+	}
+\cs_new_protected:Npn \teudot@ifselecting
+	{
+		\bool_lazy_and:nnTF
+			{ \clist_if_empty_p:N \l__teudot_passages_clist }
+			{ \seq_if_empty_p:N \l__teudot_columns_seq }
+			{ \use_ii:nn } { \use_i:nn }
+	}
+\msg_new:nnn { teudot } { unknown-passage }
+	{ No~passage~`#1'~is~marked~in~this~text. }
+\msg_new:nnn { teudot } { broken-passage }
+	{ Passage~`#1'~is~marked~in~two~places.~Only~the~first~is~shown. }
+% #1 what a \teudah says: puts the passages it names in \l__teudot_in_clist, if any
+\clist_new:N \l__teudot_in_clist
+\cs_new_protected:Npn \__teudot_read_passage:n #1
+	{ \keyval_parse:nnn { \use_none:n } { \__teudot_read_passage:nn } {#1} }
+\cs_new_protected:Npn \__teudot_read_passage:nn #1 #2
+	{
+		\str_if_eq:eeT { \str_lowercase:n {#1} } { passage }
+			{ \clist_set:Nn \l__teudot_in_clist {#2} }
+	}
+\cs_new_protected:Npn \teudot@findpassages #1
+	{
+		\seq_clear:N \teudot@passages
+		\__teudot_split:n {#1}
+		\seq_pop_left:NN \l__teudot_pieces_seq \l__teudot_text_tl
+		\seq_map_inline:Nn \l__teudot_pieces_seq
+			{
+				\clist_clear:N \l__teudot_in_clist
+				\exp_args:Ne \__teudot_read_passage:n { \__teudot_says:n {##1} }
+				\clist_map_inline:Nn \l__teudot_in_clist
+					{
+						\seq_if_in:NnF \teudot@passages {####1}
+							{ \seq_put_right:Nn \teudot@passages {####1} }
+					}
+			}
+		\clist_if_empty:NTF \l__teudot_passages_clist
+			{ \seq_if_empty:NT \teudot@passages { \seq_put_right:Nn \teudot@passages { } } }
+			{
+				\clist_map_inline:Nn \l__teudot_passages_clist
+					{
+						\seq_if_in:NnF \teudot@passages {##1}
+							{ \msg_error:nnn { teudot } { unknown-passage } {##1} }
+					}
+				\seq_set_from_clist:NN \teudot@passages \l__teudot_passages_clist
+			}
+	}
+
+% One passage, as a text of its own: \l__teudot_out_tl. The strands in force at its
+% start and the number of its first verse come from the text before, whose verse
+% markers run silently first (\l__teudot_lead_tl); a cut within a verse has an
+% ellipsis.
+\tl_new:N \l__teudot_out_tl
+\tl_new:N \l__teudot_lead_tl
+\tl_new:N \l__teudot_switches_tl
+\seq_new:N \l__teudot_waiting_seq
+\bool_new:N \l__teudot_inside_bool
+\bool_new:N \l__teudot_started_bool
+\bool_new:N \l__teudot_done_bool
+\bool_new:N \l__teudot_gap_bool
+% #1 name, #2 text
+\cs_new_protected:Npn \__teudot_extract:nn #1 #2
+	{
+		\tl_clear:N \l__teudot_out_tl
+		\tl_clear:N \l__teudot_lead_tl
+		\tl_clear:N \l__teudot_switches_tl
+		\seq_clear:N \l__teudot_waiting_seq
+		\clist_clear:N \l__teudot_in_clist
+		\bool_set_false:N \l__teudot_inside_bool
+		\bool_set_false:N \l__teudot_started_bool
+		\bool_set_false:N \l__teudot_done_bool
+		\bool_set_false:N \l__teudot_gap_bool
+		\__teudot_split:n {#2}
+		\seq_pop_left:NN \l__teudot_pieces_seq \l__teudot_text_tl
+		\exp_args:NV \__teudot_extract_text:n \l__teudot_text_tl
+		\seq_map_inline:Nn \l__teudot_pieces_seq
+			{
+				\exp_args:Ne \__teudot_read_passage:n { \__teudot_says:n {##1} }
+				\clist_if_in:NnTF \l__teudot_in_clist {#1}
+					{
+						\bool_if:NT \l__teudot_done_bool
+							{
+								\bool_if:NF \l__teudot_inside_bool
+									{ \msg_warning:nnn { teudot } { broken-passage } {#1} }
+							}
+						\bool_set_true:N \l__teudot_inside_bool
+					}
+					{ \bool_set_false:N \l__teudot_inside_bool }
+				\tl_put_right:Ne \l__teudot_switches_tl
+					{ \exp_not:N \teudah { \__teudot_says:n {##1} } }
+				\tl_set:Ne \l__teudot_text_tl { \__teudot_after:n {##1} }
+				\regex_replace_once:nnN { \A \s+ } { } \l__teudot_text_tl
+				\exp_args:NV \__teudot_extract_text:n \l__teudot_text_tl
+			}
+	}
+\cs_new_protected:Npn \__teudot_extract_text:n #1
+	{
+		\bool_if:NF \l__teudot_done_bool
+			{
+				\bool_if:NTF \g__teudot_markers_bool
+					{ \regex_split:NnN \g__teudot_markers_regex {#1} \l__teudot_units_seq }
+					{
+						\seq_clear:N \l__teudot_units_seq
+						\seq_put_right:Nn \l__teudot_units_seq {#1}
+					}
+				\seq_map_indexed_inline:Nn \l__teudot_units_seq
+					{
+						\int_if_odd:nTF {##1}
+							{ \tl_if_blank:nF {##2} { \__teudot_extract_words:n {##2} } }
+							{
+								\seq_put_right:Nn \l__teudot_waiting_seq {##2}
+								\bool_set_false:N \l__teudot_gap_bool
+							}
+					}
+			}
+	}
+\cs_new_protected:Npn \__teudot_extract_words:n #1
+	{
+		\bool_if:NF \l__teudot_done_bool
+			{
+				\bool_if:NTF \l__teudot_inside_bool
+					{
+						\bool_if:NF \l__teudot_started_bool
+							{
+								\bool_set_true:N \l__teudot_started_bool
+								% only the marker of the verse it starts in
+								\seq_pop_right:NNT \l__teudot_waiting_seq \l__teudot_marker_tl
+									{
+										\tl_set:Ne \l__teudot_lead_tl { \seq_use:Nn \l__teudot_waiting_seq { } }
+										\tl_set_eq:NN \l__teudot_out_tl \l__teudot_marker_tl
+										\seq_clear:N \l__teudot_waiting_seq
+									}
+								\bool_if:NT \l__teudot_gap_bool
+									{ \tl_put_right:Nn \l__teudot_out_tl { \teudot@ellipsis } }
+							}
+						\tl_put_right:Ne \l__teudot_out_tl { \seq_use:Nn \l__teudot_waiting_seq { } }
+						\seq_clear:N \l__teudot_waiting_seq
+						\tl_put_right:NV \l__teudot_out_tl \l__teudot_switches_tl
+						\tl_clear:N \l__teudot_switches_tl
+						\tl_put_right:Nn \l__teudot_out_tl {#1}
+					}
+					{
+						\bool_set_true:N \l__teudot_gap_bool
+						\bool_if:NT \l__teudot_started_bool
+							{
+								\bool_set_true:N \l__teudot_done_bool
+								\seq_if_empty:NT \l__teudot_waiting_seq
+									{
+										\regex_replace_once:nnN { [\s.,;:“‘(—–]+ \Z } { } \l__teudot_out_tl
+										\tl_put_right:Nn \l__teudot_out_tl { \nobreakspace \teudot@ellipsis }
+									}
+							}
+					}
+			}
+	}
+
+% #1 name, or empty for the whole text, #2 text
+\cs_new_protected:Npn \teudot@passage #1 #2
+	{
+		\group_begin:
+		\tl_if_empty:nTF {#1}
+			{
+				\tl_clear:N \l__teudot_lead_tl
+				\tl_set:Nn \l__teudot_out_tl {#2}
+			}
+			{ \__teudot_extract:nn {#1} {#2} }
+		\seq_if_empty:NTF \l__teudot_columns_seq
+			{ \__teudot_passage: }
+			{ \__teudot_columns: }
+		\group_end:
+	}
+\cs_new_protected:Npn \__teudot_passage:
+	{
+		\teudot@restart
+		\teudot@reset
+		\tl_if_empty:NF \l__teudot_lead_tl
+			{ \exp_args:NV \__teudot_silent:n \l__teudot_lead_tl }
+		\exp_args:NV \teudot@process \l__teudot_out_tl
+		\__teudot_finish:
+	}
+
+% Columns: each division's text is set to the same width, and since the markup is
+% the same in all but its colours, so are the lines. They are then put together line
+% by line, so that a page can break between them.
+\dim_new:N \l__teudot_column_dim
+\dim_new:N \l__teudot_gutter_dim
+\dim_set:Nn \l__teudot_gutter_dim { 1.5em }
+\int_new:N \l__teudot_column_int
+\int_new:N \g__teudot_lines_int
+\int_new:N \l__teudot_lines_int
+\bool_new:N \l__teudot_uneven_bool
+\bool_new:N \g__teudot_whole_bool
+\cs_new_protected:Npn \__teudot_columns:
+	{
+		\par
+		\bool_set_true:N \l__teudot_columns_bool
+		\dim_set:Nn \l__teudot_column_dim
+			{
+				( \linewidth - \l__teudot_gutter_dim * ( \seq_count:N \l__teudot_columns_seq - 1 ) )
+				/ \seq_count:N \l__teudot_columns_seq
+			}
+		\legacy_if:nT { teudot@labels }
+			{
+				\__teudot_row:n
+					{
+						\hbox_to_wd:nn { \l__teudot_column_dim }
+							{
+								\hss \textbf
+									{
+										\exp_args:Ne \teudot@label
+											{ \exp_last_unbraced:Ne \use_ii:nn { \seq_item:Nn \l__teudot_columns_seq {##1} } }
+									} \hss
+							}
+					}
+				\nobreak \skip_vertical:n { 0.4em }
+			}
+		\int_zero:N \l__teudot_column_int
+		\bool_set_false:N \l__teudot_uneven_bool
+		\seq_map_inline:Nn \l__teudot_columns_seq
+			{
+				\int_incr:N \l__teudot_column_int
+				\__teudot_box:n { \int_use:N \l__teudot_column_int }
+				\vbox_gset:cn { g__teudot_column_ \int_use:N \l__teudot_column_int _box }
+					{
+						\dim_set_eq:NN \hsize \l__teudot_column_dim
+						\dim_set_eq:NN \linewidth \l__teudot_column_dim
+						\dim_set_eq:NN \columnwidth \l__teudot_column_dim
+						\str_set:Ne \l__teudot_division_str { \str_lowercase:e { \use_i:nn ##1 } }
+						% narrow lines need more room to stretch
+						\dim_set:Nn \emergencystretch { 3em }
+						\noindent \__teudot_passage: \par
+					}
+				\__teudot_take_lines:n { \int_use:N \l__teudot_column_int }
+				\int_compare:nNnT \l__teudot_column_int > 1
+					{
+						\int_compare:nNnF \l__teudot_lines_int = \g__teudot_lines_int
+							{ \bool_set_true:N \l__teudot_uneven_bool }
+					}
+				\int_set_eq:NN \l__teudot_lines_int \g__teudot_lines_int
+				\bool_if:NF \g__teudot_whole_bool { \bool_set_true:N \l__teudot_uneven_bool }
+			}
+		\bool_if:NTF \l__teudot_uneven_bool
+			{
+				% something other than lines in the text: each column in one piece
+				\__teudot_row:n
+					{
+						\vbox_set_top:Nn \l__teudot_box
+							{ \vbox_unpack:c { g__teudot_column_ ##1 _box } }
+						\box_use_drop:N \l__teudot_box
+					}
+			}
+			{
+				\int_step_inline:nn \l__teudot_lines_int
+					{
+						\__teudot_row:n { \box_use_drop:c { g__teudot_line_ ####1 _ ##1 _box } }
+						\int_compare:nNnF {##1} = \l__teudot_lines_int
+							{
+								\bool_lazy_or:nnTF
+									{ \int_compare_p:nNn {##1} = 1 }
+									{ \int_compare_p:nNn {##1} = { \l__teudot_lines_int - 1 } }
+									{ \nobreak } { \penalty \c_zero_int }
+							}
+					}
+			}
+		\par
+	}
+\cs_new_protected:Npn \__teudot_box:n #1
+	{ \box_if_exist:cF { g__teudot_column_ #1 _box } { \box_new:c { g__teudot_column_ #1 _box } } }
+% shiur sets a label in English there in a Hebrew text
+\cs_new_protected:Npn \teudot@label #1 {#1}
+% #1 the box for column ##1: a row, from left to right in Hebrew too
+\cs_new_protected:Npn \__teudot_row:n #1
+	{
+		\cs_set_protected:Npn \__teudot_cell:n ##1 {#1}
+		\hbox_to_wd:nn { \linewidth }
+			{
+				\tex_beginL:D
+				\int_step_inline:nn { \seq_count:N \l__teudot_columns_seq }
+					{
+						\int_compare:nNnT {##1} > 1 { \hfil }
+						\__teudot_cell:n {##1}
+					}
+				\tex_endL:D
+			}
+	}
+% #1 column: puts its lines in boxes, line 1 the first, and their number in
+% \g__teudot_lines_int; \g__teudot_whole_bool is whether that was all there was
+\int_new:N \l__teudot_line_int
+\cs_new_protected:Npn \__teudot_take_lines:n #1
+	{
+		\vbox_set:Nn \l__teudot_box
+			{
+				\vbox_unpack:c { g__teudot_column_ #1 _box }
+				\int_zero:N \l__teudot_line_int
+				\__teudot_take_line:n {#1}
+				\bool_gset:Nn \g__teudot_whole_bool
+					{ \int_compare_p:nNn \tex_lastnodetype:D = { -1 } }
+				\int_gset_eq:NN \g__teudot_lines_int \l__teudot_line_int
+			}
+		% they were taken from the last
+		\int_step_inline:nn { \g__teudot_lines_int }
+			{
+				\__teudot_line_box:n { #1 _ ##1 }
+				\box_gset_eq_drop:cc { g__teudot_line_ #1 _ ##1 _box }
+					{ g__teudot_taken_ \int_eval:n { \g__teudot_lines_int + 1 - ##1 } _box }
+			}
+	}
+\cs_new_protected:Npn \__teudot_line_box:n #1
+	{ \box_if_exist:cF { g__teudot_line_ #1 _box } { \box_new:c { g__teudot_line_ #1 _box } } }
+\cs_new_protected:Npn \__teudot_take_line:n #1
+	{
+		\__teudot_strip:
+		\int_compare:nNnT \tex_lastnodetype:D = 1
+			{
+				\int_incr:N \l__teudot_line_int
+				\box_if_exist:cF { g__teudot_taken_ \int_use:N \l__teudot_line_int _box }
+					{ \box_new:c { g__teudot_taken_ \int_use:N \l__teudot_line_int _box } }
+				\box_gset_to_last:c { g__teudot_taken_ \int_use:N \l__teudot_line_int _box }
+				\__teudot_take_line:n {#1}
+			}
+	}
+% glue, kerns and penalties at the end of a list
+\cs_new_protected:Npn \__teudot_strip:
+	{
+		\int_case:nnT { \tex_lastnodetype:D }
+			{ { 11 } { \unskip } { 12 } { \unkern } { 13 } { \unpenalty } }
+			{ \__teudot_strip: }
+	}
+
 % For packages that typeset marked text in parts (shiur, at \mekorbreak): #1
 % true for the last part, false otherwise, #2 a part, which may have no marker
 % but continue the strand of the part before. A part that isn't the last ends
@@ -628,9 +1029,21 @@
 	{
 		\group_begin:
 		\keys_set:nn { teudot } {#1}
-		\teudot@reset
-		\teudot@process {#2}
-		\__teudot_finish:
+		\teudot@ifselecting
+			{
+				\teudot@findpassages {#2}
+				\seq_map_indexed_inline:Nn \teudot@passages
+					{
+						\int_compare:nNnT {##1} > 1
+							{ \par \skip_vertical:n { 0.5em } \teudot@labelsfalse }
+						\teudot@passage {##2} {#2}
+					}
+			}
+			{
+				\teudot@reset
+				\teudot@process {#2}
+				\__teudot_finish:
+			}
 		\group_end:
 	}
 	{ }

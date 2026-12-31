@@ -1,0 +1,31 @@
+% Passages on slides: one a slide, without the text's own slide breaks; in columns, only
+% the first mekorlang has a title and labels. The languages must have as many passages.
+\documentclass{beamer}
+\usepackage{shiur}
+\usepackage{teudot}
+\setshiurfont{hebrew}{FreeSerif}
+\declareteudah{j}{blue}
+\declareteudah{e}{red}
+\declaredivision[name=Documentary]{dh}
+\declaredivision{sh}
+\newcommand{\source}[1]{\begin{mekor}[\tanach{genesis}{28:10-13}]\teudotsetup{#1}
+\begin{mekorlang}{hebrew}
+\pasuk[28:10] \teudah{dh=j, sh=e}אלף \pasuk \teudah{passage=1}בית \teudah{sh=j}גימל. \pasuk \teudah{passage=}דלת
+\end{mekorlang}
+\begin{mekorlang}{english}
+\pasuk[28:10] \teudah{dh=j, sh=e}Alpha \pasuk beta, \teudah{passage=1}gamma \teudah{sh=j}delta. \mekorbreak* \pasuk epsilon, \teudah{passage=}zeta. \pasuk \teudah{passage=x, dh=e}eta \pasuk \teudah{passage=}theta.
+\end{mekorlang}
+\end{mekor}}
+\begin{document}
+\source{division=dh, passage=1}
+\source{compare={dh, sh=Supplementary}}
+\end{document}
+
+%! pages: 3
+%! page 1: (11) ... gamma delta. (12) epsilon ...
+%! page 2: Documentary
+%! page 2: Supplementary
+%! not page 2: Genesis
+%! page 2: (11) ... gamma delta.
+%! page 3: (13) eta
+%! log: has 1 passage in Hebrew but 2 in English
