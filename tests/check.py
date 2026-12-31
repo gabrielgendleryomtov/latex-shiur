@@ -11,6 +11,7 @@ A test case states what its PDF must show in comment lines starting %!:
     %! error: TEXT     the document fails, with TEXT in its log
     %! log: TEXT       the log has TEXT (a warning, say)
     %! not log: TEXT   the log doesn't have TEXT
+    %! deck: FILE      the slides this puts with their notes, compiled first (by run.sh)
     %! runs: N         compiled N times (by run.sh), for what is read from the .aux
 Text is compared with all whitespace and direction marks removed, since
 pdftotext moves spaces around punctuation next to Hebrew. It also moves full
@@ -23,7 +24,7 @@ import subprocess
 import sys
 
 ident, source, pdf, log = sys.argv[1:5]
-DIRECTIVE = re.compile(r"^\s*%!\s*(expect|absent|pages|(?:not )?page (\d+)|(?:not )?log|error|runs):\s*(.*?)\s*$")
+DIRECTIVE = re.compile(r"^\s*%!\s*(expect|absent|pages|(?:not )?page (\d+)|(?:not )?log|error|runs|deck):\s*(.*?)\s*$")
 INVISIBLE = re.compile(r"[\s‎‏‪-‮⁦-⁩]")
 
 

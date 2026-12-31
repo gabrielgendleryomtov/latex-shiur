@@ -34,6 +34,10 @@
 \newcommand{\shiur@shemot}{}
 % attribution=off leaves out the authors given under headings by themselves.
 \newcommand{\shiur@attribution}{}
+% slidenotes=screen or slidenotes=paper, with deck=NAME, makes a document of the slides
+% of NAME.pdf and their notes (see "Notes for slides").
+\newcommand{\shiur@slidenotes}{}
+\newcommand{\shiur@deck}{}
 \DeclareKeys[shiur]{
 	maggidshiur .if = shiur@maggidshiur,
 	talmid .code = \shiur@maggidshiurfalse,
@@ -42,6 +46,8 @@
 	accessible .default:n = 18pt,
 	shemot .code = \def\shiur@shemot{#1},
 	attribution .code = \def\shiur@attribution{attribution=#1},
+	slidenotes .code = \def\shiur@slidenotes{#1},
+	deck .code = \def\shiur@deck{#1},
 }
 \ProcessKeyOptions[shiur]
 
@@ -429,7 +435,7 @@
 }
 \ifbool{shiur@beamer}{
 	% #1 body
-	\newcommand{\shiur@frame}[1]{\shiur@steps{\shiur@oneframe{#1}}}
+	\newcommand{\shiur@frame}[1]{\shiur@startgroup\shiur@steps{\shiur@oneframe{#1}}\shiur@endgroup}
 	\newcommand{\shiur@oneframe}[1]{%
 		\frame{\setcounter{shiur@parts}{1}\global\shiur@hashebrewfalse
 			\shiur@startbreaks\mareimekomot@startunit#1\mareimekomot@endunit\shiur@checkbreaks}%
@@ -528,6 +534,7 @@
 	{
 		\seq_gclear:N \g__shiur_breaks_seq
 		\int_gzero:N \g__shiur_lang_int
+		\clist_gclear:N \g__shiur_shown_clist
 	}
 \cs_new_protected:Npn \__shiur_firstslide:T #1
 	{ \int_compare:nNnT \beamer@slideinframe = 1 {#1} }
@@ -798,7 +805,7 @@
 	\newcommand{\shiur@part}[2]{%
 		\shiur@ifseen
 			{\shiur@altpart{\shiur@before#1#2}{\shiur@skippart}}
-			{\shiur@recordpart{\shiur@altpart{\shiur@before#1#2}{\setbox\z@\vbox{\shiur@before#1#2}}}}%
+			{\shiur@recordpart{\shiur@altpart{\shiur@before#1#2}{\setbox\z@\vbox{\shiur@hidden\shiur@before#1#2}}}}%
 	}
 	% #1 on the part's slide, #2 on the others
 	\newcommand{\shiur@altpart}{\expandafter\alt\expandafter<\the\value{shiur@part}>}
@@ -1125,7 +1132,25 @@
 		\__shiur_verse:nn {#2} { 1 }
 	}
 % #1 chapter, or empty for the current one; #2 verse
+\clist_new:N \g__shiur_shown_clist
 \cs_new_protected:Npn \__shiur_verse:nn #1 #2
+	{
+		\__shiur_mark_verse:nn {#1} {#2}
+		\__shiur_if_silent:TF { }
+			{
+				\legacy_if:nT { shiur@beamer }
+					{
+						\bool_if:NF \l__shiur_hidden_bool
+							{
+								\clist_gput_right:Ne \g__shiur_shown_clist
+									{ \int_use:N \g__shiur_perek_int : \int_use:N \g__shiur_pasuk_int }
+							}
+					}
+			}
+	}
+\cs_generate_variant:Nn \clist_gput_right:Nn { Ne }
+\bool_new:N \l__shiur_hidden_bool
+\cs_new_protected:Npn \__shiur_mark_verse:nn #1 #2
 	{
 		% a skip unless this is the next verse, or the first of the next chapter
 		\bool_set_false:N \l__shiur_skip_bool
@@ -1292,6 +1317,7 @@
 	{\endMakeFramed}
 % #1 language, #2 text
 \newcommand{\shiur@note}[2]{%
+	\ifbool{shiur@beamer}{\shiur@keepnote{#1}{#2}}{}%
 	\ifbool{shiur@maggidshiur}{%
 		\shiur@checkshem{#2}%
 		\shiur@ifhebrew{#1}
@@ -1302,6 +1328,627 @@
 
 % \begin{hearah}[language]
 \NewDocumentEnvironment{hearah}{O{english} +b}{\shiur@note{#1}{#2}}{}
+
+%                         **********************
+%                         ** NOTES FOR SLIDES **
+%                         **********************
+
+% The notes go beside the slides, or under them on paper, in a document of their own,
+% made from the finished deck and so unable to disturb it. The deck writes a file,
+% NAME.hearot, with its notes and what each of its pages shows. A wrapper with
+% \usepackage[slidenotes=screen, deck=NAME]{shiur}, an article that inputs the body
+% for its preamble, reads that file and puts the pages of NAME.pdf together with
+% the notes, instead of typesetting the body's text.
+%
+% A hearah belongs to the source it is in, or the last source or frame before it, and
+% \shekef (שקף) says to which of its slides, from there to the next \shekef:
+%   \shekef{12}, \shekef{verse=28:12}   the first that shows the verse
+%   \shekef{slide=2}, \shekef{slide=last}
+%   \shekef{step=2}, \shekef{step=j}, \shekef{step=whole}   in a source with teudot's
+%                    steps, that step, until another; with verse= or slide= too
+% Without one, it is the source's first slide. In a list it goes before an \item or
+% after it, or within one, which then runs on over the slides, with an ellipsis.
+\NewDocumentCommand{\shekef}{m}{\ignorespaces}
+\ExplSyntaxOn
+\iow_new:N \g__shiur_hearot_iow
+\seq_new:N \g__shiur_pages_seq
+\seq_new:N \g__shiur_notes_seq
+\int_new:N \g__shiur_page_int
+% slides are in groups: all those of a source, or of any other frame
+\int_new:N \g__shiur_group_int
+\int_new:N \g__shiur_frame_int
+\int_new:N \g__shiur_lastframe_int
+\bool_new:N \g__shiur_ingroup_bool
+\cs_new_protected:Npn \shiur@hidden { \bool_set_true:N \l__shiur_hidden_bool }
+\cs_new_protected:Npn \shiur@startgroup
+	{
+		\int_gincr:N \g__shiur_group_int
+		\bool_gset_true:N \g__shiur_ingroup_bool
+	}
+\cs_new_protected:Npn \shiur@endgroup { \bool_gset_false:N \g__shiur_ingroup_bool }
+\cs_new:Npn \__shiur_step: { \cs_if_exist:NTF \teudot@step { \int_use:N \teudot@step } { -1 } }
+% #1 language, #2 text. A source's frames run its notes on every slide.
+\cs_new_protected:Npn \shiur@keepnote #1 #2
+	{
+		\legacy_if:nTF { beamer@inframe }
+			{
+				% (a source with steps starts with step 1)
+				\bool_lazy_all:nT
+					{
+						{ \int_compare_p:nNn \beamer@slideinframe = 1 }
+						{ \int_compare_p:nNn { \__shiur_step: } < 2 }
+						{ ! \int_compare_p:nNn { \__shiur_step: } = 0 }
+					}
+					{
+						\__shiur_keep_note:enn
+							{
+								\bool_if:NTF \g__shiur_ingroup_bool
+									{ \int_use:N \g__shiur_group_int }
+									{ \int_eval:n { \g__shiur_group_int + 1 } }
+							}
+							{#1} {#2}
+					}
+			}
+			{ \__shiur_keep_note:enn { \int_use:N \g__shiur_group_int } {#1} {#2} }
+	}
+\cs_new_protected:Npn \__shiur_keep_note:nnn #1 #2 #3
+	{
+		\seq_gput_right:Ne \g__shiur_notes_seq
+			{
+				\exp_not:N \shiur@slidenote {#1} { \themekor } { \int_use:N \tex_inputlineno:D }
+					{ \exp_not:n {#2} } { \exp_not:n {#3} }
+			}
+	}
+\cs_generate_variant:Nn \__shiur_keep_note:nnn { e }
+\cs_new_protected:Npn \__shiur_keep_page:
+	{
+		\int_gincr:N \g__shiur_page_int
+		\bool_if:NF \g__shiur_ingroup_bool
+			{
+				\int_compare:nNnF \g__shiur_frame_int = \g__shiur_lastframe_int
+					{ \int_gincr:N \g__shiur_group_int }
+				\clist_gclear:N \g__shiur_shown_clist
+			}
+		\int_gset_eq:NN \g__shiur_lastframe_int \g__shiur_frame_int
+		\seq_gput_right:Ne \g__shiur_pages_seq
+			{
+				\exp_not:N \shiur@slidepage { \int_use:N \g__shiur_page_int }
+					{ \int_use:N \g__shiur_group_int }
+					{ \cs_if_exist:NT \teudot@stepcount { \int_compare:nNnT \teudot@stepcount > 0 { \__shiur_step: } } }
+					{ \cs_if_exist:NT \teudot@stepkeys { \teudot@stepkeys } }
+					{ \g__shiur_shown_clist }
+			}
+	}
+\cs_new_protected:Npn \__shiur_write_hearot:
+	{
+		\iow_open:Nn \g__shiur_hearot_iow { \c_sys_jobname_str .hearot }
+		\iow_now:Ne \g__shiur_hearot_iow
+			{ \token_to_str:N \shiur@deckshemot { \bool_if:NTF \g__shiur_shem_full_bool { full } { substitute } } }
+		\seq_map_inline:Nn \g__shiur_pages_seq { \iow_now:Nn \g__shiur_hearot_iow {##1} }
+		\seq_map_inline:Nn \g__shiur_notes_seq { \iow_now:Nn \g__shiur_hearot_iow {##1} }
+		\iow_close:N \g__shiur_hearot_iow
+	}
+\ifshiur@beamer
+	% (beamer's own numbers for the frames come from the .nav file, or can be turned off)
+	\AddToHook { cmd/frame/before } { \int_gincr:N \g__shiur_frame_int }
+	\AddToHook { shipout/before } { \__shiur_keep_page: }
+	\AddToHook { enddocument/afterlastpage } { \__shiur_write_hearot: }
+\fi
+
+% The document of slides and notes
+\msg_new:nnn { shiur } { slidenotes } { slidenotes~takes~screen~or~paper,~not~`#1'. }
+\msg_new:nnn { shiur } { slidenotes-class }
+	{ The~slidenotes~option~is~for~an~article~that~loads~beamerarticle,~not~for~beamer. }
+\msg_new:nnn { shiur } { no-deck }
+	{ No~#1:~compile~the~deck~first. }
+\msg_new:nnn { shiur } { old-deck }
+	{ #1.pdf~has~#2~pages,~but~its~notes~are~for~#3.~Compile~the~deck~again. }
+\msg_new:nnn { shiur } { deck-shemot }
+	{
+		The~slides~print~the~names~of~God~in~full,~and~this~is~for~paper.~Make~a~deck~for~it~
+		with~the~option~shemot=substitute~(buildshiur~does).
+	}
+\int_new:N \g__shiur_lastpage_int
+\tl_new:N \g__shiur_deckshemot_tl
+\cs_new_protected:Npn \shiur@deckshemot #1 { \tl_gset:Nn \g__shiur_deckshemot_tl {#1} }
+% #1 page, #2 group, #3 step (0 the whole, empty if there are none), #4 its strands,
+% #5 the verses shown
+\cs_new_protected:Npn \shiur@slidepage #1 #2 #3 #4 #5
+	{
+		\int_gset:Nn \g__shiur_lastpage_int {#1}
+		\tl_if_exist:cF { g__shiur_pages_#2_tl } { \tl_new:c { g__shiur_pages_#2_tl } }
+		\tl_gput_right:cn { g__shiur_pages_#2_tl } { { {#1} {#3} {#4} {#5} } }
+	}
+% #1 group, #2 number of its source, #3 input line, #4 language, #5 text
+\seq_new:N \l__shiur_chunks_seq
+\tl_new:N \l__shiur_chunk_tl
+\tl_new:N \l__shiur_notelang_tl
+\tl_new:N \l__shiur_notesource_tl
+\tl_new:N \l__shiur_noteline_tl
+\tl_new:N \l__shiur_notegroup_tl
+\tl_new:N \l__shiur_at_step_tl
+\tl_new:N \l__shiur_at_slide_tl
+\tl_new:N \l__shiur_at_verse_tl
+\tl_new:N \l__shiur_at_page_tl
+\cs_new_protected:Npn \shiur@slidenote #1 #2 #3 #4 #5
+	{
+		\tl_set:Nn \l__shiur_notegroup_tl {#1}
+		\tl_set:Nn \l__shiur_notesource_tl {#2}
+		\tl_set:Nn \l__shiur_noteline_tl {#3}
+		\tl_set:Nn \l__shiur_notelang_tl {#4}
+		\tl_clear:N \l__shiur_at_step_tl
+		\tl_clear:N \l__shiur_at_slide_tl
+		\tl_clear:N \l__shiur_at_verse_tl
+		\int_zero:N \l__shiur_envs_int
+		\tl_set:Nn \l__shiur_chunk_tl {#5}
+		% before its \item, so that the item goes with it
+		\regex_replace_all:nnN { \c{item} \s* \c{shekef} \s* (\cB\{ [^\}]* \cE\}) }
+			{ \c{shekef} \1 \c{item} } \l__shiur_chunk_tl
+		\tl_replace_all:Nnn \l__shiur_chunk_tl { \shekef } { \shekef \q_mark }
+		\seq_set_split_keep_spaces:NnV \l__shiur_chunks_seq { \shekef } \l__shiur_chunk_tl
+		\seq_pop_left:NN \l__shiur_chunks_seq \l__shiur_run_tl
+		\__shiur_find_page:
+		\tl_set_eq:NN \l__shiur_run_page_tl \l__shiur_at_page_tl
+		\seq_map_inline:Nn \l__shiur_chunks_seq
+			{
+				\exp_args:Ne \__shiur_at:n { \exp_args:Ne \tl_head:n { \tl_tail:n {##1} } }
+				\tl_set:Ne \l__shiur_chunk_tl { \exp_args:Ne \tl_tail:n { \tl_tail:n {##1} } }
+				\__shiur_find_page:
+				\tl_if_eq:NNF \l__shiur_at_page_tl \l__shiur_run_page_tl { \__shiur_end_run: }
+				\tl_put_right:NV \l__shiur_run_tl \l__shiur_chunk_tl
+			}
+		\__shiur_place_chunk:V \l__shiur_run_tl
+	}
+% The text for one slide ends, and what follows is for another. A paragraph that goes
+% on over both has an ellipsis at each side of the cut, unless a sentence ends there.
+\tl_new:N \l__shiur_run_tl
+\tl_new:N \l__shiur_run_page_tl
+\regex_const:Nn \c__shiur_parend_regex
+	{ (?: \A | [.!?] [^\w\s]* | \c{item} | \c{par} | \c{(begin|end)} \s* \cB\{ [^\}]* \cE\} ) \s* \Z }
+\regex_const:Nn \c__shiur_parstart_regex { \A \s* (?: \Z | \c{(item|par|begin|end)} ) }
+\cs_new_protected:Npn \__shiur_end_run:
+	{
+		\regex_match:NVTF \c__shiur_parend_regex \l__shiur_run_tl
+			{ \use_i:nn }
+			{ \regex_match:NVTF \c__shiur_parstart_regex \l__shiur_chunk_tl { \use_i:nn } { \use_ii:nn } }
+			{ \__shiur_place_chunk:V \l__shiur_run_tl \tl_clear:N \l__shiur_run_tl }
+			{
+				\tl_trim_spaces:N \l__shiur_run_tl
+				\tl_put_right:Nn \l__shiur_run_tl { \shiur@ellipsis }
+				\__shiur_place_chunk:V \l__shiur_run_tl
+				\tl_set:Nn \l__shiur_run_tl { \shiur@ellipsis \c_space_tl }
+			}
+		\tl_set_eq:NN \l__shiur_run_page_tl \l__shiur_at_page_tl
+	}
+\cs_generate_variant:Nn \seq_set_split_keep_spaces:Nnn { NnV }
+% #1 what a \shekef says
+\keys_define:nn { shiur / shekef }
+	{
+		step .tl_set:N = \l__shiur_at_step_tl,
+		slide .tl_set:N = \l__shiur_at_slide_tl,
+		verse .tl_set:N = \l__shiur_at_verse_tl,
+		unknown .code:n = \tl_set_eq:NN \l__shiur_at_verse_tl \l_keys_key_str,
+	}
+\cs_new_protected:Npn \__shiur_at:n #1
+	{
+		\tl_clear:N \l__shiur_at_slide_tl
+		\tl_clear:N \l__shiur_at_verse_tl
+		\keys_set:nn { shiur / shekef } {#1}
+	}
+\seq_new:N \l__shiur_found_seq
+\tl_new:N \l__shiur_found_tl
+\cs_new_protected:Npn \__shiur_find_page:
+	{
+		\seq_clear:N \l__shiur_found_seq
+		\tl_if_exist:cT { g__shiur_pages_ \l__shiur_notegroup_tl _tl }
+			{
+				% without a step=, the first
+				\tl_if_empty:NTF \l__shiur_at_step_tl
+					{
+						\tl_set:Ne \l__shiur_found_tl
+							{ \__shiur_first_page:N \use_ii:nnnn }
+					}
+					{
+						\tl_set_eq:NN \l__shiur_found_tl \l__shiur_at_step_tl
+						\str_if_eq:VnT \l__shiur_at_step_tl { whole } { \tl_set:Nn \l__shiur_found_tl { 0 } }
+					}
+				\tl_map_inline:cn { g__shiur_pages_ \l__shiur_notegroup_tl _tl }
+					{ \__shiur_if_step_page:nnnn ##1 }
+			}
+		\tl_clear:N \l__shiur_at_page_tl
+		\tl_if_empty:NF \l__shiur_at_verse_tl
+			{
+				\seq_map_inline:Nn \l__shiur_found_seq { \__shiur_match_verse:nn ##1 }
+				\tl_if_empty:NT \l__shiur_at_page_tl
+					{ \__shiur_not_shown:e { verse~ \l__shiur_at_verse_tl } }
+			}
+		\tl_if_empty:NF \l__shiur_at_slide_tl
+			{
+				\str_if_eq:VnTF \l__shiur_at_slide_tl { last }
+					{ \tl_set:Ne \l__shiur_found_tl { \seq_item:Nn \l__shiur_found_seq { -1 } } }
+					{ \tl_set:Ne \l__shiur_found_tl { \seq_item:NV \l__shiur_found_seq \l__shiur_at_slide_tl } }
+				\tl_if_empty:NTF \l__shiur_found_tl
+					{ \__shiur_not_shown:e { slide~ \l__shiur_at_slide_tl } }
+					{ \tl_set:Ne \l__shiur_at_page_tl { \exp_after:wN \use_i:nn \l__shiur_found_tl } }
+			}
+		\tl_if_empty:NT \l__shiur_at_page_tl
+			{
+				\seq_if_empty:NTF \l__shiur_found_seq
+					{
+						\tl_if_empty:NF \l__shiur_at_step_tl
+							{ \__shiur_not_shown:e { step~ \l__shiur_at_step_tl } }
+						\tl_if_exist:cTF { g__shiur_pages_ \l__shiur_notegroup_tl _tl }
+							{
+								\tl_set:Ne \l__shiur_at_page_tl
+									{ \__shiur_first_page:N \use_i:nnnn }
+							}
+							{ \tl_set:Nn \l__shiur_at_page_tl { 1 } }
+					}
+					{
+						\tl_set:Ne \l__shiur_found_tl { \seq_item:Nn \l__shiur_found_seq { 1 } }
+						\tl_set:Ne \l__shiur_at_page_tl { \exp_after:wN \use_i:nn \l__shiur_found_tl }
+					}
+			}
+	}
+\cs_generate_variant:Nn \seq_item:Nn { NV }
+% part of what is known of the first page of the note's group
+\cs_new:Npn \__shiur_first_page:N #1
+	{ \exp_last_unbraced:Ne #1 { \tl_item:cn { g__shiur_pages_ \l__shiur_notegroup_tl _tl } { 1 } } }
+% #1 page, #2 step, #3 strands, #4 verses
+\cs_new_protected:Npn \__shiur_if_step_page:nnnn #1 #2 #3 #4
+	{
+		\bool_lazy_or:nnT
+			{ \str_if_eq_p:Vn \l__shiur_found_tl {#2} }
+			{ \str_if_eq_p:Vn \l__shiur_found_tl {#3} }
+			{ \seq_put_right:Nn \l__shiur_found_seq { {#1} {#4} } }
+	}
+% #1 page, #2 verses
+\cs_new_protected:Npn \__shiur_match_verse:nn #1 #2
+	{
+		\clist_map_inline:nn {#2}
+			{
+				\bool_lazy_or:nnT
+					{ \str_if_eq_p:Vn \l__shiur_at_verse_tl {##1} }
+					{ \str_if_eq_p:Ve \l__shiur_at_verse_tl { \__shiur_after_colon:w ##1 \q_stop } }
+					{
+						\tl_if_empty:NT \l__shiur_at_page_tl { \tl_set:Nn \l__shiur_at_page_tl {#1} }
+					}
+			}
+	}
+\cs_generate_variant:Nn \str_if_eq_p:nn { Ve }
+\use:e
+	{ \cs_new:Npn \exp_not:N \__shiur_after_colon:w #1 \c_colon_str #2 \exp_not:N \q_stop {#2} }
+% (buildshiur reads this from the log)
+\cs_new_protected:Npn \__shiur_not_shown:n #1
+	{
+		\PackageWarningNoLine { shiur }
+			{
+				Source~\l__shiur_notesource_tl \space has~a~note~for~#1,~which~isn't~on~its~slides~
+				on~input~line~\l__shiur_noteline_tl
+			}
+	}
+\cs_generate_variant:Nn \__shiur_not_shown:n { e }
+
+% A piece of a note, made whole: the lists open where it starts are opened again,
+% with their numbers going on, and those open where it ends are closed.
+\int_new:N \l__shiur_envs_int
+\int_new:N \l__shiur_open_int
+\tl_new:N \l__shiur_piece_tl
+\tl_new:N \l__shiur_env_tl
+\bool_new:N \l__shiur_reopened_bool
+\regex_const:Nn \c__shiur_lists_regex
+	{
+		( \c{begin} \s* \cB\{ (?: enumerate | itemize | description ) \cE\} (?: \[ [^\]]* \] )?
+		| \c{end} \s* \cB\{ (?: enumerate | itemize | description ) \cE\}
+		| \c{item} )
+	}
+\cs_new_protected:Npn \__shiur_place_chunk:n #1
+	{
+		\tl_clear:N \l__shiur_piece_tl
+		\int_zero:N \l__shiur_open_int
+		\regex_split:NnN \c__shiur_lists_regex {#1} \l_tmpa_seq
+		\seq_map_indexed_inline:Nn \l_tmpa_seq
+			{
+				\int_if_odd:nTF {##1}
+					{
+						\tl_if_blank:nTF {##2}
+							{ \tl_if_empty:NF \l__shiur_piece_tl { \tl_put_right:Nn \l__shiur_piece_tl {##2} } }
+							{
+								\__shiur_open_lists:
+								\bool_if:NT \l__shiur_reopened_bool { \tl_put_right:Nn \l__shiur_piece_tl { \item [] } }
+								\tl_put_right:Nn \l__shiur_piece_tl {##2}
+							}
+					}
+					{ \__shiur_list_token:n {##2} }
+			}
+		\int_step_inline:nnnn \l__shiur_open_int { -1 } { 1 }
+			{ \tl_put_right:Ne \l__shiur_piece_tl { \exp_not:N \end { \use:c { l__shiur_env_##1_tl } } } }
+		\tl_if_blank:VF \l__shiur_piece_tl
+			{
+				\tl_if_exist:cF { g__shiur_notes_ \l__shiur_run_page_tl _tl }
+					{ \tl_new:c { g__shiur_notes_ \l__shiur_run_page_tl _tl } }
+				\tl_gput_right:ce { g__shiur_notes_ \l__shiur_run_page_tl _tl }
+					{ \exp_not:N \shiur@notepiece { \l__shiur_notelang_tl } { \exp_not:V \l__shiur_piece_tl } }
+			}
+	}
+\cs_generate_variant:Nn \__shiur_place_chunk:n { V }
+\cs_generate_variant:Nn \tl_gput_right:Nn { ce }
+\cs_new_protected:Npn \__shiur_open_lists:
+	{
+		\bool_set_false:N \l__shiur_reopened_bool
+		\int_step_inline:nnn { \l__shiur_open_int + 1 } \l__shiur_envs_int
+			{
+				\tl_put_right:Ne \l__shiur_piece_tl
+					{
+						\exp_not:v { l__shiur_begin_##1_tl }
+						\str_if_eq:eeT { \use:c { l__shiur_env_##1_tl } } { enumerate }
+							{
+								\exp_not:N \shiur@continuelist
+									{ \int_use:c { l__shiur_items_##1_int } }
+							}
+						\int_compare:nT { ##1 < \l__shiur_envs_int } { \exp_not:N \item [] }
+					}
+				\bool_set:Nn \l__shiur_reopened_bool
+					{ \int_compare_p:nNn { \use:c { l__shiur_items_##1_int } } > 0 }
+			}
+		\int_set_eq:NN \l__shiur_open_int \l__shiur_envs_int
+	}
+\cs_new_protected:Npn \shiur@continuelist #1 { \setcounter { \@enumctr } {#1} }
+\cs_new_protected:Npn \__shiur_list_token:n #1
+	{
+		\tl_if_head_eq_meaning:nNTF {#1} \item
+			{
+				\__shiur_open_lists:
+				\int_compare:nNnT \l__shiur_envs_int > 0
+					{ \int_incr:c { l__shiur_items_ \int_use:N \l__shiur_envs_int _int } }
+				\tl_put_right:Nn \l__shiur_piece_tl {#1}
+			}
+			{
+				\tl_if_head_eq_meaning:nNTF {#1} \begin
+					{
+						\int_incr:N \l__shiur_envs_int
+						\exp_args:Ne \__shiur_new_list:nn { \int_use:N \l__shiur_envs_int } {#1}
+					}
+					{
+						\int_compare:nNnT \l__shiur_open_int = \l__shiur_envs_int
+							{
+								\tl_put_right:Nn \l__shiur_piece_tl {#1}
+								\int_decr:N \l__shiur_open_int
+							}
+						\int_decr:N \l__shiur_envs_int
+					}
+			}
+	}
+% #1 depth, #2 its \begin{...}
+\cs_new_protected:Npn \__shiur_new_list:nn #1 #2
+	{
+		\int_if_exist:cF { l__shiur_items_#1_int } { \int_new:c { l__shiur_items_#1_int } }
+		\int_zero:c { l__shiur_items_#1_int }
+		\tl_set:cn { l__shiur_begin_#1_tl } {#2}
+		\tl_set:ce { l__shiur_env_#1_tl } { \tl_item:nn {#2} { 2 } }
+	}
+
+% Setting the pages. Notes too long for one run on to more, with the slide again; they
+% are cut between paragraphs or items if possible.
+\dim_new:N \l__shiur_slidewd_dim
+\dim_new:N \l__shiur_slideht_dim
+\dim_new:N \l__shiur_noteswd_dim
+\dim_new:N \l__shiur_notesht_dim
+\int_new:N \l__shiur_cuts_int
+\box_new:N \l__shiur_notes_box
+\box_new:N \l__shiur_slide_box
+\tl_new:N \l__shiur_notefont_tl
+% #1 language, #2 text
+\cs_new_protected:Npn \shiur@notepiece #1 #2
+	{
+		\par
+		\shiur@ifhebrew {#1}
+			{ \begin{hebrew} \def \shiur@role {#1} \shiur@rolefont {#1} \shiur@withpunct {#1} { \@firstofone } {#2} \par \end{hebrew} }
+			{#2}
+		\par
+	}
+\cs_new_protected:Npn \__shiur_cut_notes:n #1
+	{
+		\int_zero:N \l__shiur_cuts_int
+		\tl_if_exist:cT { g__shiur_notes_#1_tl }
+			{
+				\vbox_set:Nn \l__shiur_notes_box
+					{
+						\hsize \l__shiur_noteswd_dim \linewidth \hsize \textwidth \hsize \columnwidth \hsize
+						\l__shiur_notefont_tl \raggedright
+						\interlinepenalty 500 \clubpenalty 1000 \widowpenalty 1000
+						\@beginparpenalty 1000 \@itempenalty 0 \@endparpenalty 0
+						% so that a cut after any paragraph is as good as a full page
+						\skip_set:Nn \parskip { 0.4em plus 1fil }
+						\cs_set_eq:NN \__shiur_trivlist: \@trivlist
+						\cs_set:Npn \@trivlist
+							{ \skip_add:Nn \parsep { 0pt plus 1fil } \__shiur_trivlist: }
+						\use:c { g__shiur_notes_#1_tl }
+					}
+				\bool_do_until:nn { \box_if_empty_p:N \l__shiur_notes_box }
+					{
+						\int_incr:N \l__shiur_cuts_int
+						\box_if_exist:cF { l__shiur_cut_ \int_use:N \l__shiur_cuts_int _box }
+							{ \box_new:c { l__shiur_cut_ \int_use:N \l__shiur_cuts_int _box } }
+						\group_begin:
+						\skip_set:Nn \splittopskip { 0.8em }
+						\dim_set_eq:NN \splitmaxdepth \maxdimen
+						\vbox_set_split_to_ht:NNn \l_tmpa_box \l__shiur_notes_box { \l__shiur_notesht_dim }
+						\vbox_gset:cn { l__shiur_cut_ \int_use:N \l__shiur_cuts_int _box }
+							{ \vbox_unpack_drop:N \l_tmpa_box }
+						\group_end:
+					}
+			}
+	}
+\cs_new_protected:Npn \__shiur_slide:n #1
+	{
+		\hbox_set:Nn \l__shiur_slide_box
+			{ \includegraphics [ page=#1,~width=\l__shiur_slidewd_dim ] { \shiur@deck .pdf } }
+	}
+% #1 which cut, or 0
+\cs_new_protected:Npn \__shiur_notes_column:nn #1 #2
+	{
+		\vbox_to_ht:nn { #2 + 0.5em }
+			{
+				\hsize \l__shiur_noteswd_dim \linewidth \hsize
+				\skip_vertical:n { 0.5em }
+				\int_compare:nNnT {#1} > 0 { \vbox_unpack:c { l__shiur_cut_#1_box } }
+				% outstretches the glue put in for cutting
+				\skip_vertical:n { 0pt plus 1filll }
+			}
+	}
+\cs_new_protected:Npn \__shiur_grey:n #1 { { \footnotesize \color { black!60 } #1 } }
+\cs_new_protected:Npn \__shiur_notes_head:nn #1 #2
+	{
+		\hbox_to_wd:nn { \l__shiur_noteswd_dim }
+			{
+				\strut \__shiur_grey:n { Slide~#1~of~\int_use:N \g__shiur_lastpage_int }
+				\hfil
+				\int_compare:nNnT \l__shiur_cuts_int > 1
+					{ \__shiur_grey:n { Notes~#2~of~\int_use:N \l__shiur_cuts_int } }
+			}
+	}
+\cs_new_protected:Npn \__shiur_notes_foot:n #1
+	{
+		\hbox_to_wd:nn { \l__shiur_noteswd_dim }
+			{
+				\strut \hfil
+				\int_compare:nNnT {#1} < \l__shiur_cuts_int
+					{ { \footnotesize \bfseries \color { red!65!black } Same~slide,~more~notes } }
+			}
+	}
+\cs_new_protected:Npn \__shiur_pages:
+	{
+		\int_step_inline:nn \g__shiur_lastpage_int
+			{
+				\__shiur_cut_notes:n {##1}
+				\__shiur_slide:n {##1}
+				\int_step_inline:nn { \int_max:nn { 1 } \l__shiur_cuts_int }
+					{
+						% (not after the last, as bidi adds to that page at the end)
+						\clearpage
+						\__shiur_notes_page:nne {##1} {####1}
+							{ \int_compare:nNnTF \l__shiur_cuts_int = 0 { 0 } {####1} }
+					}
+			}
+	}
+\cs_new_protected:Npn \__shiur_screen_page:nnn #1 #2 #3
+	{
+		\hbox_to_wd:nn { 2\l__shiur_slidewd_dim }
+			{
+				\box_use:N \l__shiur_slide_box
+				\hfil
+				\vbox_to_ht:nn { \l__shiur_slideht_dim }
+					{
+						\offinterlineskip
+						\skip_vertical:n { 2mm }
+						\__shiur_notes_head:nn {#1} {#2}
+						\__shiur_notes_column:nn {#3} { \l__shiur_notesht_dim }
+						\vfil
+						\__shiur_notes_foot:n {#2}
+						\skip_vertical:n { 1mm }
+					}
+				\hfil
+			}
+	}
+\cs_new_protected:Npn \__shiur_paper_page:nnn #1 #2 #3
+	{
+		\hbox_to_wd:nn { \textwidth }
+			{
+				\hfil
+				\dim_set:Nn \fboxsep { 0pt }
+				\color { black!50 } \fbox { \box_use:N \l__shiur_slide_box }
+				\hfil
+			}
+		\skip_vertical:n { 0.8em }
+		\__shiur_notes_head:nn {#1} {#2}
+		\__shiur_notes_column:nn {#3} { \l__shiur_notesht_dim }
+		\__shiur_notes_foot:n {#2}
+	}
+\cs_generate_variant:Nn \__shiur_screen_page:nnn { nne }
+\cs_generate_variant:Nn \__shiur_paper_page:nnn { nne }
+
+\cs_new_protected:Npn \__shiur_need_file:n #1
+	{ \file_if_exist:nF {#1} { \msg_critical:nne { shiur } { no-deck } {#1} } }
+\tl_if_empty:NF \shiur@slidenotes
+	{
+		\legacy_if:nT { shiur@beamer } { \msg_critical:nn { shiur } { slidenotes-class } }
+		\str_case:VnF \shiur@slidenotes { { screen } { } { paper } { } }
+			{ \msg_critical:nnV { shiur } { slidenotes } \shiur@slidenotes }
+		% buildshiur's own copy of the deck, for paper
+		\cs_if_exist:NT \shiurdeck { \cs_set_eq:NN \shiur@deck \shiurdeck }
+		\AddToHook { begindocument/before }
+			{
+				\__shiur_need_file:n { \shiur@deck .pdf }
+				\__shiur_need_file:n { \shiur@deck .hearot }
+				\hbox_set:Nn \l__shiur_slide_box { \includegraphics [ page=1 ] { \shiur@deck .pdf } }
+				\dim_gset:Nn \l__shiur_slidewd_dim { \box_wd:N \l__shiur_slide_box }
+				\dim_gset:Nn \l__shiur_slideht_dim { \box_ht:N \l__shiur_slide_box }
+				\str_if_eq:VnT \shiur@slidenotes { screen }
+					{
+						\exp_args:Ne \geometry
+							{
+								paperwidth = \dim_eval:n { 2\l__shiur_slidewd_dim },
+								paperheight = \dim_use:N \l__shiur_slideht_dim,
+								margin = 0pt, nohead, nofoot
+							}
+					}
+			}
+		% in place of the body's text
+		\AddToHook { begindocument/end } { \__shiur_presenter: \end { document } }
+	}
+\cs_new_protected:Npn \__shiur_presenter:
+	{
+		\makeatletter
+		\file_input:n { \shiur@deck .hearot }
+		\makeatother
+		\exp_args:NV \__shiur_check_deck:n \shiur@deck
+		\skip_zero:N \topskip
+		\dim_zero:N \parindent
+		\skip_zero:N \lineskip
+		\str_if_eq:VnTF \shiur@slidenotes { screen }
+			{
+				\pagestyle { empty }
+				\skip_zero:N \parskip
+				\tl_set:Nn \l__shiur_notefont_tl { \fontsize { 10 } { 13 } \selectfont }
+				\cs_if_exist:NF \hebrewfontsf { \cs_set_eq:NN \hebrewfontsf \hebrewfont }
+				\sffamily
+				\dim_set:Nn \l__shiur_noteswd_dim { \l__shiur_slidewd_dim - 8mm }
+				\dim_set:Nn \l__shiur_notesht_dim { \l__shiur_slideht_dim - 15mm }
+				\cs_set_eq:NN \__shiur_notes_page:nne \__shiur_screen_page:nne
+			}
+			{
+				\bool_lazy_and:nnT
+					{ ! \g__shiur_shem_full_bool }
+					{ \str_if_eq_p:Vn \g__shiur_deckshemot_tl { full } }
+					{ \msg_warning:nn { shiur } { deck-shemot } }
+				% the slide takes two fifths of the page, or its width
+				\dim_set:Nn \l_tmpa_dim
+					{
+						\dim_min:nn { \textwidth - 1pt }
+							{ 0.4\textheight * \dim_ratio:nn { \l__shiur_slidewd_dim } { \l__shiur_slideht_dim } }
+					}
+				\dim_set:Nn \l__shiur_slideht_dim
+					{ \l_tmpa_dim * \dim_ratio:nn { \l__shiur_slideht_dim } { \l__shiur_slidewd_dim } }
+				\dim_set_eq:NN \l__shiur_slidewd_dim \l_tmpa_dim
+				\dim_set_eq:NN \l__shiur_noteswd_dim \textwidth
+				\dim_set:Nn \l__shiur_notesht_dim { \textheight - \l__shiur_slideht_dim - 5\baselineskip }
+				\cs_set_eq:NN \__shiur_notes_page:nne \__shiur_paper_page:nne
+			}
+		\__shiur_pages:
+	}
+\cs_new_protected:Npn \__shiur_check_deck:n #1
+	{
+		\int_set:Nn \l_tmpa_int { \tex_XeTeXpdfpagecount:D "#1.pdf"~ }
+		\int_compare:nNnF \l_tmpa_int = \g__shiur_lastpage_int
+			{
+				\msg_critical:nneee { shiur } { old-deck } {#1}
+					{ \int_use:N \l_tmpa_int } { \int_use:N \g__shiur_lastpage_int }
+			}
+	}
+\cs_generate_variant:Nn \msg_critical:nnn { nnV }
+\cs_generate_variant:Nn \msg_critical:nnnnn { nneee }
+\ExplSyntaxOff
 
 % Text in a box.
 \newenvironment{boxedtext}{\begin{framed}}{\end{framed}}

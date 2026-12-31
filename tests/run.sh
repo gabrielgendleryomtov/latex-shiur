@@ -30,7 +30,7 @@ docs() {
 	# a fresh shiur from the starter script, with every version
 	rm -rf "$out/starter"
 	mkdir -p "$out/starter"
-	(cd "$out/starter" && "$repo/scripts/newshiur" --hebrew-only --large-print --font FreeSerif \
+	(cd "$out/starter" && "$repo/scripts/newshiur" --hebrew-only --large-print --presenter-pages --font FreeSerif \
 		--author "A. Teacher" starter >/dev/null)
 	for doc in "$repo"/tests/cases/*.tex "$repo"/tests/examples/*.tex "$out"/starter/starter/*.tex; do
 		grep -q '\\documentclass' "$doc" || continue  # bodies are \input by others
@@ -59,10 +59,19 @@ one() {
 	mkdir -p "$dir"
 	# "%! runs: N" compiles N times, for what is read back from the .aux
 	runs=$(sed -n 's/^%! *runs: *\([0-9]*\).*/\1/p' "$doc" | head -1)
+	# "%! deck: FILE" first makes the slides whose notes this sets
+	local deck input
+	deck=$(sed -n 's/^%! *deck: *\(.*[^ ]\) *$/\1/p' "$doc" | head -1)
+	input=$(basename "$doc")
+	if [[ -n $deck ]]; then
+		(cd "$(dirname "$doc")" && TEXINPUTS="$repo//:" timeout 900 xelatex -interaction=nonstopmode \
+			-halt-on-error -output-directory="$dir" -jobname=deck "$deck" >/dev/null 2>&1)
+		input="\\def\\shiurdeck{$dir/deck}\\input{$input}"
+	fi
 	for ((run = 1; run <= ${runs:-1}; run++)); do
 		(cd "$(dirname "$doc")" &&
 			TEXINPUTS="$repo//:" timeout 900 xelatex -interaction=nonstopmode -halt-on-error \
-				-output-directory="$dir" -jobname=doc "$(basename "$doc")" >/dev/null 2>&1) || break
+				-output-directory="$dir" -jobname=doc "$input" >/dev/null 2>&1) || break
 	done
 	python3 -I "$repo/tests/check.py" "$id" "$doc" "$dir/doc.pdf" "$dir/doc.log"
 }
@@ -74,7 +83,7 @@ buildshiur() {
 	local dir=$out/starter
 	cp -r "$dir/starter" "$dir/broken"
 	mkdir "$dir/deck"
-	cp "$dir"/starter/starter_{body,beamer}.tex "$dir/deck"
+	cp "$dir"/starter/starter_{body,beamer,pdfpc,presenter_pages}.tex "$dir/deck"
 	buildshiur_ok & buildshiur_errors & buildshiur_deck &
 	wait
 }
@@ -91,11 +100,12 @@ buildshiur_ok() {
 }
 # an unknown command in the body
 buildshiur_errors() {
-	local status=0 report wrappers
+	local status=0 report wrappers slidenotes=2  # these two need the deck, which fails
 	sed -i 's/^\\maketitle$/&\n\\nosuchcommand/' "$out/starter/broken/starter_body.tex"
 	report=$(build "$out/starter/broken") || status=$?
 	wrappers=$(grep -l 'input{starter_body}' "$out"/starter/broken/*.tex | wc -l)
-	if ((status == 1)) && (($(grep -c '^FAIL .*starter_body.tex:[0-9]*: Undefined control sequence. \\nosuchcommand' <<<"$report") == wrappers)); then
+	if ((status == 1)) && (($(grep -c '^FAIL .*starter_body.tex:[0-9]*: Undefined control sequence. \\nosuchcommand' <<<"$report") == wrappers - slidenotes)) &&
+		(($(grep -c "^FAIL .*it needs starter_beamer.tex, which didn't build" <<<"$report") == slidenotes)); then
 		echo "ok scripts/buildshiur, errors"
 	else
 		echo "FAIL buildshiur, errors: exit $status"$'\n'"$report"
@@ -110,7 +120,8 @@ buildshiur_deck() {
 	report=$(build --clean "$dir") || status=$?
 	if ((status == 0)) && grep -q 'started afresh' <<<"$report" && grep -q '^WARNING: 2 things' <<<"$report" &&
 		grep -q '^  starter_beamer: source 1 (ends at line [0-9]*) has 2 slide breaks in Hebrew but 1 in English$' <<<"$report" &&
-		[[ $(grep 'too full' <<<"$report") = *'slide 2 is'*'(ends at line '* ]] && [[ ! -e $dir/build ]]; then
+		[[ $(grep 'too full' <<<"$report") = *'slide 2 is'*'(ends at line '* ]] && [[ ! -e $dir/build ]] &&
+		[[ -e $dir/starter_pdfpc.pdf && -e $dir/starter_presenter_pages.pdf ]]; then
 		echo "ok scripts/buildshiur, deck"
 	else
 		echo "FAIL buildshiur, deck: exit $status"$'\n'"$report"

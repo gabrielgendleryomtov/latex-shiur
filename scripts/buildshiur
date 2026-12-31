@@ -11,6 +11,8 @@
 # (.aux, .log and so on) in a folder called build.
 #
 # For each version it prints "ok", or the first error with its file and line.
+# The slides with notes (slidenotes=) are made after the deck they are made from.
+#
 # After them all it lists things to check: missing characters, slides whose text
 # runs off the bottom, and sources whose languages have different numbers of
 # slide breaks. The line given is where the source or frame ends.
@@ -21,7 +23,7 @@
 set -u
 
 usage() {
-	sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
 	exit "${1:-0}"
 }
 
@@ -69,10 +71,26 @@ fresh() {
 	done
 }
 
+# option NAME KEY: the value of one of the shiur package's options in NAME.tex
+option() { sed -n "s/^[^%]*[[, ]$2 *= *\([A-Za-z0-9_.-]*\).*/\1/p" "$1.tex" | head -1; }
+
+# The slides with notes on paper need a deck with the names of God substituted, so
+# one is made from DECK.tex, as build/DECK_shemot.pdf
+# input NAME: what TeX is to read for NAME
+input() {
+	if [ ! -e "$1.tex" ] && [ "${1%_shemot}" != "$1" ]; then
+		echo "\\PassOptionsToPackage{shemot=substitute}{shiur}\\input{${1%_shemot}}"
+	elif [ "$(option "$1" slidenotes)" = paper ] && [ -e "build/$(option "$1" deck)_shemot.pdf" ]; then
+		echo "\\def\\shiurdeck{build/$(option "$1" deck)_shemot}\\input{$1}"
+	else
+		echo "$1.tex"
+	fi
+}
+
 # max_print_line stops TeX from breaking long lines in the log
 compile() {
 	max_print_line=1000 xelatex -interaction=nonstopmode -halt-on-error -file-line-error \
-		-output-directory=build "$1.tex" </dev/null >/dev/null 2>&1
+		-output-directory=build -jobname="$1" "$(input "$1")" </dev/null >/dev/null 2>&1
 }
 
 # toofull NAME: the slides whose text runs off the bottom, from the log, which
@@ -135,6 +153,7 @@ build() {
 		fi
 		[ "$(aux "$1")" = "$before" ] || [ $runs -ge 4 ] && break
 	done
+	[ -e "$1.tex" ] || return 0
 	# copied over the old PDF, not moved, so that links to it and open viewers keep working
 	if ! cp "build/$1.pdf" "$1.pdf"; then
 		echo "${red}FAIL $1.tex: can't write $1.pdf; the new one is build/$1.pdf$plain"
@@ -145,7 +164,6 @@ build() {
 	[ -z "$restarted" ] ||
 		echo "       started afresh: the auxiliary files of an earlier build broke this one"
 	warnings "$1" | sed "s/^/  $1: /" >"$results/warnings/$1"
-	[ -z "$clean" ] || for ext in aux log nav out snm toc vrb; do rm -f "build/$1.$ext"; done
 }
 
 # colours, in a terminal only
@@ -157,13 +175,47 @@ fi
 results=$(mktemp -d) || exit 2
 trap 'rm -rf "$results"' EXIT
 mkdir "$results/warnings"
+# the slides with notes are made from the finished decks, so they come second
+first= second=
 for name in $wrappers; do
+	mode=$(option "$name" slidenotes) deck=$(option "$name" deck)
+	[ -n "$mode" ] || { first="$first $name"; continue; }
+	second="$second $name"
+	[ "$mode" != paper ] || [ ! -e "$deck.tex" ] || case " $first " in
+	*" ${deck}_shemot "*) ;;
+	*) first="$first ${deck}_shemot" ;;
+	esac
+done
+for name in $first; do
 	build "$name" >"$results/$name" &
 done
 wait
+for name in $second; do
+	deck=$(option "$name" deck)
+	[ "$(option "$name" slidenotes)" != paper ] || [ ! -e "$results/${deck}_shemot" ] || deck=${deck}_shemot
+	if grep -qs FAIL "$results/$deck"; then
+		deck=${deck%_shemot}.tex
+		printf "${red}FAIL %s.tex: it needs %s, which didn't build$plain\n" "$name" "$deck" >"$results/$name"
+	else
+		build "$name" >"$results/$name" &
+	fi
+done
+wait
+if [ -n "$clean" ]; then
+	for name in $first $second; do
+		grep -qs FAIL "$results/$name" ||
+			for ext in aux log nav out snm toc vrb hearot; do rm -f "build/$name.$ext"; done
+		[ -e "$name.tex" ] || rm -f "build/$name.pdf"
+	done
+fi
 
 status=0
-for name in $wrappers; do
+for name in $first $second; do
+	if [ ! -e "$name.tex" ]; then  # a DECK_shemot: silent if it built, or failed as its DECK did
+		! grep -q FAIL "$results/$name" || grep -qs FAIL "$results/${name%_shemot}" ||
+			{ cat "$results/$name"; status=1; }
+		continue
+	fi
 	cat "$results/$name"
 	grep -q '^ok' "$results/$name" || status=1
 done

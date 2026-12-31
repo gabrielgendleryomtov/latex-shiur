@@ -1,0 +1,25 @@
+% The slides with their notes beside them: each note on the slide \shekef names, a list
+% cut between slides keeping its numbers, and the slide repeated for long notes.
+\documentclass[11pt]{article}
+\usepackage{beamerarticle}
+\usepackage[slidenotes=screen, deck=slidenotes-deck]{shiur}
+\input{slidenotes_body}
+
+%! deck: slidenotes-deck.tex
+%! pages: 15
+%! page 1: Introduction with macro text.
+%! page 2: Before the list.
+%! page 2: 1. First point.
+%! page 2: 2. Second point...
+%! page 3: ... runs on.
+%! not page 3: First point
+%! page 4: 3. Third point.
+%! page 4: (a) sub one
+%! page 7: (b) sub two
+%! page 7: 4. Fourth point.
+%! log: Source 1 has a note for verse 99, which isn't on its slides
+%! page 9: הערה בעברית
+%! page 10: Opening of the long note.
+%! page 10: Same slide, more notes
+%! page 11: Slide 10 of 10
+%! expect: End of the long note.

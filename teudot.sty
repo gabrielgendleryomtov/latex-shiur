@@ -153,11 +153,13 @@
 %
 % For shiur, which shows the source again and again: it sets \teudot@step to 1, 2,
 % ... and to 0 for the whole; \teudot@stepcount is then the number of steps, or 0
-% if the source has none, and \teudot@steplabel the label, or empty. On slides
+% if the source has none, \teudot@steplabel the label, or empty, and
+% \teudot@stepkeys the strands. On slides
 % outside a mekor \teudot@step is -1.
 \int_new:N \teudot@step
 \int_new:N \teudot@stepcount
 \tl_new:N \teudot@steplabel
+\tl_new:N \teudot@stepkeys
 \seq_new:N \l__teudot_steps_seq
 \seq_new:N \l__teudot_words_seq
 \clist_new:N \l__teudot_step_clist
@@ -205,6 +207,7 @@
 \cs_new_protected:Npn \__teudot_use_step:nn #1 #2
 	{
 		\clist_set:Nn \l__teudot_show_clist {#1}
+		\tl_gset:Nn \teudot@stepkeys {#1}
 		\str_if_eq:VnT \l__teudot_others_tl { show }
 			{ \tl_set:Nn \l__teudot_others_tl { grey } }
 		\tl_set:Nn \teudot@steplabel {#2}

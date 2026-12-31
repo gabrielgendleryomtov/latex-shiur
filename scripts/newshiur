@@ -8,9 +8,13 @@
 #   NAME.tex                   the handout for participants (talmid)
 #   NAME_presenter_notes.tex   the handout with your notes (maggidshiur)
 #   NAME_beamer.tex            the slides
+#   NAME_pdfpc.tex             the slides with your notes beside them, to present
+#                              with pdfpc --notes=right
 # and, if asked for,
 #   NAME_heb.tex               a Hebrew-only handout (--hebrew-only)
 #   NAME_large.tex             a large-print handout (--large-print)
+#   NAME_presenter_pages.tex   a page for each slide, with its notes under it, to
+#                              print (--presenter-pages)
 #
 # Options:
 #   --title TEXT     the title (default: NAME, capitalised, with spaces for
@@ -20,6 +24,7 @@
 #                    package's own choice)
 #   --hebrew-only    also make the Hebrew-only handout
 #   --large-print    also make the large-print handout
+#   --presenter-pages  also make the pages of slides and notes to print
 #   --here           put the files in the current folder, not a new one
 #
 # Edit only the body, and compile the wrappers with buildshiur (or each with
@@ -29,12 +34,12 @@
 set -eu
 
 usage() {
-	sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
 	exit "${1:-0}"
 }
 
 title= author=${SHIUR_AUTHOR:-} font=${SHIUR_HEBREW_FONT:-}
-hebrewonly= largeprint= here= name=
+hebrewonly= largeprint= pages= here= name=
 while [ $# -gt 0 ]; do
 	case $1 in
 	--title) title=${2:?--title needs a value}; shift 2 ;;
@@ -42,6 +47,7 @@ while [ $# -gt 0 ]; do
 	--font) font=${2:?--font needs a value}; shift 2 ;;
 	--hebrew-only) hebrewonly=1; shift ;;
 	--large-print) largeprint=1; shift ;;
+	--presenter-pages) pages=1; shift ;;
 	--here) here=1; shift ;;
 	-h | --help) usage ;;
 	-*) echo "newshiur: unknown option $1" >&2; usage 2 >&2 ;;
@@ -60,7 +66,7 @@ fi
 dir=$name
 [ -z "$here" ] || dir=.
 mkdir -p "$dir"
-for suffix in _body '' _presenter_notes _beamer ${hebrewonly:+_heb} ${largeprint:+_large}; do
+for suffix in _body '' _presenter_notes _beamer _pdfpc ${pages:+_presenter_pages} ${hebrewonly:+_heb} ${largeprint:+_large}; do
 	if [ -e "$dir/$name$suffix.tex" ]; then
 		echo "newshiur: $dir/$name$suffix.tex already exists; nothing written" >&2
 		exit 1
@@ -99,12 +105,29 @@ cat >"$dir/${name}_beamer.tex" <<EOF
 \\input{${name}_body}
 EOF
 
+# slidenotes MODE FILE: the slides with their notes, from the finished deck
+slidenotes() {
+	cat >"$dir/$2" <<EOF
+$3
+\\documentclass[11pt]{article}
+\\usepackage{beamerarticle}
+\\usepackage[slidenotes=$1, deck=${name}_beamer]{shiur}
+
+\\input{${name}_body}
+EOF
+}
+
+slidenotes screen "${name}_pdfpc.tex" "% The slides with their notes beside them, to present with pdfpc (compile the slides first):
+%   pdfpc --notes=right ${name}_pdfpc.pdf"
+[ -z "$pages" ] || slidenotes paper "${name}_presenter_pages.tex" \
+	"% The slides, each with its notes under it, to print. Compile with buildshiur."
+
 versions="$name.tex (talmid), ${name}_presenter_notes.tex (maggidshiur)"
 [ -z "$hebrewonly" ] || versions="$versions, ${name}_heb.tex (Hebrew only)"
 [ -z "$largeprint" ] || versions="$versions, ${name}_large.tex (large print)"
 cat >"$dir/${name}_body.tex" <<EOF
 % The content of the shiur, shared by $versions
-% and ${name}_beamer.tex (slides). Compile those, not this file.
+% and ${name}_beamer.tex (slides), with ${name}_pdfpc.tex (slides and notes, for pdfpc). Compile those, not this file.
 
 % For every version: this is before \\begin{document}, so it is part of each
 % version's preamble.
@@ -129,6 +152,7 @@ A note for the maggid shiur: printed only in the presenter notes.
 \\begin{mekor}[\\tanach{genesis}{1:1-2}]
 \\begin{hearah}
 A note can also go inside a source, before or after its text. Slides leave notes out.
+\\shekef{2} From here on it is for the slide with verse 2, in the versions with notes beside the slides.
 \\end{hearah}
 \\begin{mekorlang}{mikra}
 \\pasuk[1:1] בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ׃ \\mekorbreak*
@@ -156,5 +180,5 @@ R. Zeira asked: if wheat came down in the clouds, what is the law?
 \\end{document}
 EOF
 
-echo "newshiur: made $dir/${name}_body.tex and its versions: $versions, ${name}_beamer.tex (slides)"
+echo "newshiur: made $dir/${name}_body.tex and its versions: $versions, ${name}_beamer.tex (slides), ${name}_pdfpc.tex (slides and notes, for pdfpc)"
 echo "newshiur: compile them all with: buildshiur $dir"

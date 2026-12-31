@@ -1,0 +1,49 @@
+% Content shared by the slidenotes cases: notes given to slides in every way.
+\title{Ladders}\author{A. Teacher}\date{}
+\setshiurfont{hebrew}{FreeSerif}
+\usepackage{teudot}
+\declareteudah{j}{blue}\declareteudah{e}{red}
+\newcommand{\mymacro}{macro text}
+
+\begin{document}
+\maketitle
+\begin{hearah}
+Introduction with \mymacro.
+\end{hearah}
+
+\begin{mekor}[\tanach{genesis}{28:10-12}]
+\teudotsetup{steps={j=The J strand, e=The E strand}}
+\begin{mekorlang}{english}
+\pasuk[28:10] \teudah{j}{Alpha} \LORD\ \pasuk beta \mekorbreak* \pasuk \teudah{e}{gamma}
+\end{mekorlang}
+\begin{hearah}
+Before the list.
+\begin{enumerate}
+\item First point.
+\item Second point \shekef{12} runs on.
+\item \shekef{step=e} Third point.
+\begin{enumerate}
+\item sub one
+\shekef{step=whole, verse=28:12}\item sub two
+\end{enumerate}
+\item Fourth point.
+\end{enumerate}
+\shekef{99}Lost note.
+\end{hearah}
+\end{mekor}
+
+\begin{frame}Plain frame \pause goes on.\end{frame}
+\begin{hearah}[hebrew]
+\shekef{slide=2}הערה בעברית
+\end{hearah}
+
+\begin{frame}Last frame.\end{frame}
+\begin{hearah}
+Opening of the long note.
+
+\newcount\n \n=0
+\loop\advance\n by 1 Paragraph \the\n\ fills a line and then goes on until it takes up at least one more line, so that the notes need more room.\par\ifnum\n<40 \repeat
+
+End of the long note.
+\end{hearah}
+\end{document}
