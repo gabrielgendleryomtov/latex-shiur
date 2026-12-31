@@ -553,7 +553,9 @@ Three commands let a package that divides a document into units (sources, sectio
 \item[\cs{mareimekomot@startunit}] at the start of a unit;
 \item[\cs{mareimekomot@endunit}] at its end: if no reference (or \cs{sham}) was made in the unit,
 	\cs{sham} is cleared;
-\item[\cs{mareimekomot@forget}] clears \cs{sham} at once.
+\item[\cs{mareimekomot@forget}] clears \cs{sham} at once;
+\item[\cs{mareimekomot@state}] lists the variables a reference changes for the text after it, for
+	a package that skips text it has typeset before, as \texttt{shiur} does on slides.
 \end{description}
 A cleared \cs{sham} gives plain ``ad loc'', with nothing in parentheses, even with
 \texttt{sham=full}.
