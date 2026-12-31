@@ -1,15 +1,15 @@
 % steps= shows a source once for each step, with its strands only (left out here,
-% to be seen in the text), its label as the first title on every slide and no
+% to be seen in the text), its label as the title in each language on every slide and no
 % subtitles, then whole; all with one number. A step without a label has the names.
 % A \sham means the same each time.
 \documentclass{beamer}
 \usepackage{shiur}
 \usepackage{teudot}
 \setshiurfont{hebrew}{FreeSerif}
-\declareteudah[name=Yahwist]{j}{blue}
-\declareteudah[name=Elohist]{e}{red}
+\declareteudah[name={יהוויסט}{Yahwist}]{j}{blue}
+\declareteudah[name={אלוהיסט}{Elohist}]{e}{red}
 \declareteudah{r}{black}
-\declaredivision[name=Documentary Hypothesis]{dh}
+\declaredivision[name={השערת התעודות}{Documentary Hypothesis}]{dh}
 \newcommand{\source}[1]{\begin{mekor}\teudotsetup{#1}
 \begin{mekorlang}{hebrew}{כותרת}
 \teudah{dh=j}א \mekorbreak* \teudah{dh=e}ב
@@ -19,15 +19,18 @@
 \end{mekorlang}
 \end{mekor}}
 \begin{document}
-\source{division=dh, steps={j=The J strand, {e,R}, e=תווית}, others=omit}
+\source{division=dh, steps={j={מקור היהוויסט}{The J strand}, {e,R}, e=תווית}, others=omit}
 \source{division=dh}
 \end{document}
 
 %! pages: 10
 %! page 1: The J strand
-%! page 1: 1.B. Shabbat 2aone Rashi ad loc (B. Shabbat 2a)
+%! page 1: מקור היהוויסט
+%! not page 1: כותרת
+%! page 1: one Rashi ad loc (B. Shabbat 2a)
 %! page 2: The J strand
 %! not page 2: two
+%! page 3: השערת התעודות
 %! page 3: Documentary Hypothesis: Elohist, R
 %! not page 3: one
 %! page 4: Documentary Hypothesis: Elohist, R

@@ -29,9 +29,27 @@
 % follows in the current group. In shiur, a mekorlang's text takes markers
 % directly, and \teudotsetup inside the mekor chooses its version.
 
+% A name or label can be given in Hebrew and in English, name={אלוהיסט}{Elohist};
+% each is then used in text of its language.
+
 \RequirePackage{xcolor}
 
 \ExplSyntaxOn
+% #1 name, or {name in Hebrew}{name in English}: the one for the language here
+\cs_new:Npn \teudot@name #1
+	{
+		\str_if_eq:VnTF \languagename { hebrew }
+			{ \__teudot_name:Nn \use_i:nn {#1} }
+			{ \__teudot_name:Nn \use_ii:nn {#1} }
+	}
+\cs_new:Npn \__teudot_name:Nn #1 #2
+	{
+		\bool_lazy_and:nnTF
+			{ \tl_if_head_is_group_p:n {#2} }
+			{ \int_compare_p:nNn { \tl_count:n {#2} } = 2 }
+			{ \exp_not:o { #1 #2 } }
+			{ \exp_not:n {#2} }
+	}
 
 %                         **************
 %                         ** STRANDS **
@@ -96,6 +114,10 @@
 	}
 \cs_generate_variant:Nn \__teudot_check_division:n { V }
 
+% typesets a name, for the language here
+\cs_new_protected:Npn \__teudot_put_name:n #1
+	{ \tl_set:Ne \l__teudot_name_tl { \teudot@name {#1} } \l__teudot_name_tl }
+\cs_generate_variant:Nn \__teudot_put_name:n { V }
 % \teudotlegend: each strand's letter in its colour, with its name
 \NewDocumentCommand \teudotlegend { }
 	{
@@ -106,7 +128,7 @@
 				\color { teudot@ ##2 }
 				\textbf { \text_uppercase:n {##2} }
 				\prop_get:NnNT \g__teudot_names_prop {##2} \l__teudot_name_tl
-					{ \tl_if_empty:NF \l__teudot_name_tl { \nobreakspace \l__teudot_name_tl } }
+					{ \tl_if_empty:NF \l__teudot_name_tl { \nobreakspace \__teudot_put_name:V \l__teudot_name_tl } }
 				\group_end:
 			}
 	}
@@ -153,7 +175,7 @@
 %
 % For shiur, which shows the source again and again: it sets \teudot@step to 1, 2,
 % ... and to 0 for the whole; \teudot@stepcount is then the number of steps, or 0
-% if the source has none, \teudot@steplabel the label, or empty, and
+% if the source has none, \teudot@steplabel the label (see \teudot@name), or empty, and
 % \teudot@stepkeys the strands. On slides
 % outside a mekor \teudot@step is -1.
 \int_new:N \teudot@step
@@ -213,23 +235,35 @@
 		\tl_set:Nn \teudot@steplabel {#2}
 		\tl_if_blank:nT {#2}
 			{
-				\prop_get:NVNF \g__teudot_division_names_prop \l__teudot_division_str \teudot@steplabel
-					{ \tl_clear:N \teudot@steplabel }
-				\tl_if_empty:NT \teudot@steplabel
-					{ \tl_set:Ne \teudot@steplabel { \str_uppercase:V \l__teudot_division_str } }
-				\tl_if_empty:NF \teudot@steplabel { \tl_put_right:Nn \teudot@steplabel { :~ } }
-				\seq_clear:N \l__teudot_words_seq
-				\clist_map_inline:nn {#1}
+				% made in both languages, as it isn't known yet which is wanted
+				\tl_set:Ne \teudot@steplabel
 					{
-						\prop_get:NnNF \g__teudot_names_prop {##1} \l__teudot_name_tl
-							{ \tl_clear:N \l__teudot_name_tl }
-						\tl_if_empty:NT \l__teudot_name_tl
-							{ \tl_set:Ne \l__teudot_name_tl { \str_uppercase:n {##1} } }
-						\seq_put_right:NV \l__teudot_words_seq \l__teudot_name_tl
+						{ \__teudot_default_label:Nn \use_i:nn {#1} }
+						{ \__teudot_default_label:Nn \use_ii:nn {#1} }
 					}
-				\tl_put_right:Ne \teudot@steplabel { \seq_use:Nn \l__teudot_words_seq { ,~ } }
 			}
 	}
+% #1 \use_i:nn for Hebrew, \use_ii:nn for English, #2 strands
+\cs_new:Npn \__teudot_default_label:Nn #1 #2
+	{
+		\str_if_empty:NF \l__teudot_division_str
+			{
+				\__teudot_known_name:NNV #1 \g__teudot_division_names_prop \l__teudot_division_str
+				\exp_not:n { :~ }
+			}
+		\clist_use:en { \clist_map_tokens:nn {#2} { \__teudot_strand_name:Nn #1 } } { ,~ }
+	}
+\cs_new:Npn \__teudot_strand_name:Nn #1 #2
+	{ { \__teudot_known_name:NNn #1 \g__teudot_names_prop {#2} } , }
+% the name declared for #3, or #3 in capitals
+\cs_new:Npn \__teudot_known_name:NNn #1 #2 #3
+	{
+		\tl_if_empty:eTF { \prop_item:Nn #2 {#3} }
+			{ \str_uppercase:n {#3} }
+			{ \exp_args:Nne \__teudot_name:Nn #1 { \prop_item:Nn #2 {#3} } }
+	}
+\cs_generate_variant:Nn \__teudot_known_name:NNn { NNV }
+\cs_generate_variant:Nn \clist_use:nn { e }
 \cs_generate_variant:Nn \str_uppercase:n { V }
 \cs_generate_variant:Nn \prop_get:NnNF { NV }
 
@@ -873,11 +907,16 @@
 					{
 						\hbox_to_wd:nn { \l__teudot_column_dim }
 							{
-								\hss \textbf
+								\hss
+								% the row runs from left to right, but not the words of a label in Hebrew
+								\str_if_eq:VnT \languagename { hebrew } { \tex_beginR:D }
+								\textbf
 									{
 										\exp_args:Ne \teudot@label
 											{ \exp_last_unbraced:Ne \use_ii:nn { \seq_item:Nn \l__teudot_columns_seq {##1} } }
-									} \hss
+									}
+								\str_if_eq:VnT \languagename { hebrew } { \tex_endR:D }
+								\hss
 							}
 					}
 				\nobreak \skip_vertical:n { 0.4em }
@@ -935,7 +974,7 @@
 \cs_new_protected:Npn \__teudot_box:n #1
 	{ \box_if_exist:cF { g__teudot_column_ #1 _box } { \box_new:c { g__teudot_column_ #1 _box } } }
 % shiur sets a label in English there in a Hebrew text
-\cs_new_protected:Npn \teudot@label #1 {#1}
+\cs_new_protected:Npn \teudot@label #1 { \__teudot_put_name:n {#1} }
 % #1 the box for column ##1: a row, from left to right in Hebrew too
 \cs_new_protected:Npn \__teudot_row:n #1
 	{

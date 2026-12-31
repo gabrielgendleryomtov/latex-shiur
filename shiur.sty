@@ -575,24 +575,30 @@
 			}
 			{ \prg_return_false: }
 	}
-% #1 subtitle, #2 title of a mekorlang. On a step its label is the title of the first
-% mekorlang, and the others keep their titles; there are no subtitles.
+% #1 subtitle, #2 title of a mekorlang. On a step its label is the title of every
+% mekorlang, in its language if it has one for it; there are no subtitles.
 \cs_new_protected:Npn \shiur@heading #1 #2
 	{
 		\__shiur_if_step:TF
 			{
-				\int_compare:nNnTF \g__shiur_lang_int = 1
-					{
-						% the title may be a reference that a \sham in the text means
-						\hbox_set:Nn \l_tmpa_box {#2}
-						\textbf { \__shiur_steplabel:V \teudot@steplabel }
-					}
-					{ \textbf {#2} }
+				% the title may be a reference that a \sham in the text means
+				\hbox_set:Nn \l_tmpa_box {#2}
+				\textbf { \__shiur_steplabel:V \teudot@steplabel }
 			}
 			{ \textbf {#2} \shiur@subtitle {#1} }
 	}
 \bool_new:N \l__shiur_label_bool
-% Slides with teudot's columns have only the first mekorlang's title, for room.
+% Slides with teudot's columns have only the first mekorlang's title, for room, and
+% less space around the text.
+\cs_new:Npn \shiur@ifcolumns
+	{
+		\bool_lazy_all:nTF
+			{
+				{ \legacy_if_p:n { shiur@beamer } }
+				{ \cs_if_exist_p:N \teudot@ifselecting }
+				{ ! \seq_if_empty_p:c { l__teudot_columns_seq } }
+			}
+	}
 \cs_new_protected:Npn \shiur@ifheading #1
 	{
 		\bool_lazy_all:nF
@@ -605,15 +611,16 @@
 			{#1}
 	}
 \cs_new_protected:Npn \__shiur_steplabel:n #1
+	{ \exp_args:Ne \__shiur_put_label:n { \teudot@name {#1} } }
+\cs_new_protected:Npn \__shiur_put_label:n #1
 	{
 		\regex_match:nnTF { [\x{5D0}-\x{5EA}] } {#1}
 			{ \bool_set_true:N \l__shiur_label_bool }
 			{ \bool_set_false:N \l__shiur_label_bool }
-		\bool_lazy_and:nnTF
-			{ \str_if_eq_p:Vn \languagename { hebrew } }
-			{ ! \l__shiur_label_bool }
-			{ \textenglish {#1} }
-			{#1}
+		% a label with no form for this language
+		\str_if_eq:VnTF \languagename { hebrew }
+			{ \bool_if:NTF \l__shiur_label_bool {#1} { \textenglish {#1} } }
+			{ \bool_if:NTF \l__shiur_label_bool { \texthebrew {#1} } {#1} }
 	}
 \cs_generate_variant:Nn \__shiur_steplabel:n { V }
 % #1 the language of a mekorlang, whose name goes in the warnings
@@ -826,8 +833,7 @@
 		\regex_replace_all:nnN { \c{mekorbreak} \*? \s* } { } \l__shiur_passages_tl
 		\cs_set_eq:NN \teudot@restart \shiur@resetverses
 		\cs_set_eq:NN \teudot@label \__shiur_steplabel:n
-		% the columns have labels over the first mekorlang only
-		\int_compare:nNnTF \g__shiur_lang_int = 1 { \teudot@labelstrue } { \teudot@labelsfalse }
+		\teudot@labelstrue
 		\exp_args:NV \teudot@findpassages \l__shiur_passages_tl
 		% columns are narrow for a slide
 		\bool_lazy_and:nnT
@@ -940,9 +946,9 @@
 		{\interlinepenalty\@M\clubpenalty\@M\widowpenalty\@M
 		\noindent\textbf{\shiur@number{#1.\hspace{1em}}}%
 		\mareimekomot@clearattribution\shiur@heading{#2}{#3}%
-		\par}\nobreak\vspace{0.5em}}%
+		\par}\nobreak\vspace{\shiur@ifcolumns{0.2em}{0.5em}}}%
 	\@afterheading\shiur@startbody
-	{\shiur@bodyfont\shiur@withpunct{\shiur@role}{\shiur@parts}{#4}\par}\vspace{1em}%
+	{\shiur@bodyfont\shiur@withpunct{\shiur@role}{\shiur@parts}{#4}\par}\vspace{\shiur@ifcolumns{0.3em}{1em}}%
 }
 
 % \begin{mekorlang}[subtitle]{language}{title}; without a title, which must
@@ -1350,26 +1356,51 @@
 % #1 what takes the text, #2 the text of a mekorlang
 \cs_new_protected:Npn \shiur@takenotes #1 #2
 	{
-		\regex_match:NnTF \c__shiur_note_regex {#2}
+		% (a regex search is slow, and most texts have none)
+		\str_if_in:nnTF {#2} { hearah }
 			{
-				\tl_set:Nn \l__shiur_marked_tl {#2}
-				\int_zero:N \l__shiur_marks_int
-				\bool_do_while:nn { ! \seq_if_empty_p:N \l__shiur_taken_seq }
-					{
-						\regex_extract_once:NVN \c__shiur_note_regex \l__shiur_marked_tl \l__shiur_taken_seq
-						\seq_if_empty:NF \l__shiur_taken_seq { \__shiur_take_note: }
-					}
-				% before a \dilug, which looks at what follows it
-				\regex_replace_all:nnN
-					{ ( \c{dilug} \s* ) ( (?: \c{shiur@mark} \cB\{ \d+ \cE\} \s* )+ ) } { \2 \1 }
-					\l__shiur_marked_tl
-				% before the last word of a slide, whose punctuation depends on what ends it
-				\regex_replace_all:nnN
-					{ ( \c[^SBE].* ) (\s*) ( (?: \c{shiur@mark} \cB\{ \d+ \cE\} \s* )+ ) ( \c{mekorbreak} | \Z ) }
-					{ \3 \1 \2 \4 } \l__shiur_marked_tl
+				\__shiur_find_notes:en { \int_eval:n { \g__shiur_lang_int + 1 } } {#2}
 				\exp_last_unbraced:Nno \use:n {#1} { \exp_after:wN { \l__shiur_marked_tl } }
 			}
 			{ #1 {#2} }
+	}
+% #1 number of the mekorlang, #2 text: once for all the slides of a frame
+\cs_new_protected:Npn \__shiur_find_notes:nn #1 #2
+	{
+		\legacy_if:nTF { shiur@beamer }
+			{
+				\tl_set:Nn \l_tmpa_tl {#2}
+				\bool_lazy_and:nnTF
+					{ \int_compare_p:nNn \beamer@slideinframe > 1 }
+					{ \tl_if_eq_p:cN { g__shiur_unmarked_#1_tl } \l_tmpa_tl }
+					{ \tl_set_eq:Nc \l__shiur_marked_tl { g__shiur_marked_#1_tl } }
+					{
+						\tl_gset_eq:cN { g__shiur_unmarked_#1_tl } \l_tmpa_tl
+						\__shiur_take_notes:n {#2}
+						\tl_gset_eq:cN { g__shiur_marked_#1_tl } \l__shiur_marked_tl
+					}
+			}
+			{ \__shiur_take_notes:n {#2} }
+	}
+\cs_generate_variant:Nn \__shiur_find_notes:nn { e }
+\cs_generate_variant:Nn \tl_if_eq_p:NN { c }
+\cs_new_protected:Npn \__shiur_take_notes:n #1
+	{
+		\tl_set:Nn \l__shiur_marked_tl {#1}
+		\int_zero:N \l__shiur_marks_int
+		\bool_do_while:nn { ! \seq_if_empty_p:N \l__shiur_taken_seq }
+			{
+				\regex_extract_once:NVN \c__shiur_note_regex \l__shiur_marked_tl \l__shiur_taken_seq
+				\seq_if_empty:NF \l__shiur_taken_seq { \__shiur_take_note: }
+			}
+		% before a \dilug, which looks at what follows it
+		\regex_replace_all:nnN
+			{ ( \c{dilug} \s* ) ( (?: \c{shiur@mark} \cB\{ \d+ \cE\} \s* )+ ) } { \2 \1 }
+			\l__shiur_marked_tl
+		% before the last word of a slide, whose punctuation depends on what ends it
+		\regex_replace_all:nnN
+			{ ( \c[^SBE].* ) (\s*) ( (?: \c{shiur@mark} \cB\{ \d+ \cE\} \s* )+ ) ( \c{mekorbreak} | \Z ) }
+			{ \3 \1 \2 \4 } \l__shiur_marked_tl
 	}
 \cs_generate_variant:Nn \regex_extract_once:NnN { NV }
 \cs_new_protected:Npn \__shiur_take_note:

@@ -1,12 +1,12 @@
 % Passages on slides: one a slide, without the text's own slide breaks; in columns, only
-% the first mekorlang has a title and labels. The languages must have as many passages.
+% the first mekorlang has a title, but each has labels in its language. The languages must have as many passages.
 \documentclass{beamer}
 \usepackage{shiur}
 \usepackage{teudot}
 \setshiurfont{hebrew}{FreeSerif}
 \declareteudah{j}{blue}
 \declareteudah{e}{red}
-\declaredivision[name=Documentary]{dh}
+\declaredivision[name={תעודות}{Documentary}]{dh}
 \declaredivision{sh}
 \newcommand{\source}[1]{\begin{mekor}[\tanach{genesis}{28:10-13}]\teudotsetup{#1}
 \begin{mekorlang}{hebrew}
@@ -23,6 +23,7 @@
 
 %! pages: 3
 %! page 1: (11) ... gamma delta. (12) epsilon ...
+%! page 2: תעודות
 %! page 2: Documentary
 %! page 2: Supplementary
 %! not page 2: Genesis
