@@ -17,7 +17,7 @@
 
 \title{The \texttt{shiur} package\\[0.3em]\large Source sheets (\emph{dappei mekorot}) for handouts and slides}
 \author{Gabriel Gendler Yom-Tov\\\small\texttt{shiurtex@thm.mozmail.com}}
-\date{Version 2.1, 29 October 2026}
+\date{Version 2.2, 31 December 2026}
 
 \begin{document}
 
@@ -133,7 +133,8 @@ language. And when the heading cites a work declared with its author
 (\verb|\declaresefer[author=...]|), or a built-in work that isn't called by its author's name
 (such as the Mishnah Berurah), a \env{mekorlang} without a subtitle gets the author as
 one, so it is written once, with the work. A handout gives each work's author only at the first
-source that cites it; slides give it on the first slide of each source. \cs{noattribution} leaves
+source that cites it; slides give it once in each source. On slides, a subtitle of any kind is only on the first slide
+of its source; the others have just the title. \cs{noattribution} leaves
 it out of one source, typed in the \env{mekor} before its \env{mekorlang}s, or of the whole
 document, in the preamble; so does the option \texttt{attribution=off}. To add to the author instead of replacing it, start the subtitle with \texttt{+}:
 \begin{Verbatim}
