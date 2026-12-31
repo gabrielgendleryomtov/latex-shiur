@@ -20,7 +20,7 @@ Introduction with \mymacro.
 Before the list.
 \begin{enumerate}
 \item First point.
-\item Second point \shekef{12} runs on.
+\item Second point \shekef{verse=12} runs on.
 \item \shekef{step=e} Third point.
 \begin{enumerate}
 \item sub one
@@ -28,14 +28,44 @@ Before the list.
 \end{enumerate}
 \item Fourth point.
 \end{enumerate}
-\shekef{99}Lost note.
+\shekef{verse=99}Lost note.
 \end{hearah}
 \end{mekor}
 
 \begin{frame}Plain frame \pause goes on.\end{frame}
 \begin{hearah}[hebrew]
-\shekef{slide=2}הערה בעברית
+\shekef{slide=last}הערה בעברית
 \end{hearah}
+
+\begin{mekor}[\bavli{menachot}{69b}]
+\begin{mekorlang}{hebrew}
+ראשון. \mekorbreak שני
+\begin{hearah}[hebrew]
+הערה על שני
+\end{hearah}
+ועוד
+\end{mekorlang}
+\begin{mekorlang}{english}
+First.
+\begin{hearah}
+In the text, on the first.
+\end{hearah}
+\mekorbreak Second
+\end{mekorlang}
+\begin{hearah}
+Closing remark.
+\end{hearah}
+\end{mekor}
+
+\begin{mekor}[\tanach{genesis}{28:10-12}]
+\teudotsetup{passage={1,2}}
+\begin{mekorlang}{english}
+\pasuk[28:10] \teudah{passage=1}delta \teudah{passage=2}\pasuk epsilon
+\end{mekorlang}
+\begin{hearah}
+\shekef{passage=2}On epsilon.
+\end{hearah}
+\end{mekor}
 
 \begin{frame}Last frame.\end{frame}
 \begin{hearah}

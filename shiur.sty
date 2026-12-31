@@ -448,10 +448,10 @@
 	\NewDocumentEnvironment{mekor}{o}
 		{\refstepcounter{mekor}\shiur@setmekortitle{#1}\global\shiur@hashebrewfalse
 			\shiur@startbreaks\mareimekomot@startunit}
-		{\mareimekomot@endunit\vspace{0.5em}}
+		{\shiur@givenotes\mareimekomot@endunit\vspace{0.5em}}
 	\NewDocumentEnvironment{mekor*}{o}
 		{\shiur@setmekortitle{#1}\global\shiur@hashebrewfalse\shiur@startbreaks\mareimekomot@startunit}
-		{\mareimekomot@endunit\vspace{0.5em}}
+		{\shiur@givenotes\mareimekomot@endunit\vspace{0.5em}}
 }
 
 % How the heading of a mekorlang differs between articles and beamer: the
@@ -858,7 +858,7 @@
 			{
 				\setcounter { shiur@part } {##1}
 				\tl_set:Nn \shiur@before { }
-				\shiur@part { \__shiur_start_passage: \teudot@passage {##2} {#1} } { }
+				\shiur@part { \__shiur_show:n { \c_colon_str passage=##2 } \__shiur_start_passage: \teudot@passage {##2} {#1} } { }
 			}
 	}
 % columns start in vertical mode, but a passage alone is a paragraph
@@ -947,7 +947,10 @@
 
 % \begin{mekorlang}[subtitle]{language}{title}; without a title, which must
 % follow {language} directly, it takes the mekor's heading
-\NewDocumentEnvironment{mekorlang}{O{} m !g +b}{%
+% A hearah in the text is taken out first (see "Notes in the text").
+\NewDocumentEnvironment{mekorlang}{O{} m !g +b}
+	{\shiur@takenotes{\shiur@langblock{#1}{#2}{#3}}{#4}}{}
+\newcommand{\shiur@langblock}[4]{%
 	\shiur@resetverses
 	\shiur@startlang{#4}%
 	\shiur@setlangname{#2}%
@@ -960,7 +963,7 @@
 		{\ifboolexpr{not bool{shiur@translations} and bool{shiur@hashebrew}}
 			{}
 			{\shiur@mekorlang{\themekor}{#1}{\IfValueTF{#3}{#3}{\shiur@mekortitle}}{#4}\par}}%
-}{}
+}
 
 % \iyur[options]{file}{caption} (איור) is a picture as a source: a slide of its own, or in
 % its place on a handout, as large as fits with its caption under it, whatever its
@@ -1133,23 +1136,23 @@
 	}
 % #1 chapter, or empty for the current one; #2 verse
 \clist_new:N \g__shiur_shown_clist
+\bool_new:N \l__shiur_hidden_bool
 \cs_new_protected:Npn \__shiur_verse:nn #1 #2
 	{
 		\__shiur_mark_verse:nn {#1} {#2}
+		\__shiur_show:n { \int_use:N \g__shiur_perek_int : \int_use:N \g__shiur_pasuk_int }
+	}
+% #1 a verse, passage or note's place that this slide shows
+\cs_new_protected:Npn \__shiur_show:n #1
+	{
 		\__shiur_if_silent:TF { }
 			{
-				\legacy_if:nT { shiur@beamer }
-					{
-						\bool_if:NF \l__shiur_hidden_bool
-							{
-								\clist_gput_right:Ne \g__shiur_shown_clist
-									{ \int_use:N \g__shiur_perek_int : \int_use:N \g__shiur_pasuk_int }
-							}
-					}
+				\bool_lazy_and:nnT
+					{ \legacy_if_p:n { shiur@beamer } } { ! \l__shiur_hidden_bool }
+					{ \clist_gput_right:Ne \g__shiur_shown_clist {#1} }
 			}
 	}
 \cs_generate_variant:Nn \clist_gput_right:Nn { Ne }
-\bool_new:N \l__shiur_hidden_bool
 \cs_new_protected:Npn \__shiur_mark_verse:nn #1 #2
 	{
 		% a skip unless this is the next verse, or the first of the next chapter
@@ -1327,7 +1330,97 @@
 }
 
 % \begin{hearah}[language]
-\NewDocumentEnvironment{hearah}{O{english} +b}{\shiur@note{#1}{#2}}{}
+\NewDocumentEnvironment{hearah}{O{english} +b}{\shiur@givenotes\shiur@note{#1}{#2}}{}
+
+% Notes in the text: a hearah inside a mekorlang, at the words it is about. Handouts print
+% these after the mekor, or before the next hearah outside the text; for slides, each is
+% for the slide its place in the text is on. They are taken out of the text before it is
+% typeset, leaving \shiur@mark{number}.
+\ExplSyntaxOn
+\tl_new:N \l__shiur_marked_tl
+\seq_new:N \l__shiur_taken_seq
+\int_new:N \l__shiur_marks_int
+\tl_new:N \l__shiur_marks_tl
+\seq_new:N \g__shiur_waiting_seq
+\regex_const:Nn \c__shiur_note_regex
+	{
+		\c{begin} \s* \cB\{ hearah \cE\} \s* (?: \[ ([^\]]*) \] )?
+		(.*?) \c{end} \s* \cB\{ hearah \cE\} \s*
+	}
+% #1 what takes the text, #2 the text of a mekorlang
+\cs_new_protected:Npn \shiur@takenotes #1 #2
+	{
+		\regex_match:NnTF \c__shiur_note_regex {#2}
+			{
+				\tl_set:Nn \l__shiur_marked_tl {#2}
+				\int_zero:N \l__shiur_marks_int
+				\bool_do_while:nn { ! \seq_if_empty_p:N \l__shiur_taken_seq }
+					{
+						\regex_extract_once:NVN \c__shiur_note_regex \l__shiur_marked_tl \l__shiur_taken_seq
+						\seq_if_empty:NF \l__shiur_taken_seq { \__shiur_take_note: }
+					}
+				% before the last word of a slide, whose punctuation depends on what ends it
+				\regex_replace_all:nnN
+					{ ( \c[^SBE].* ) (\s*) ( (?: \c{shiur@mark} \cB\{ \d+ \cE\} \s* )+ ) ( \c{mekorbreak} | \Z ) }
+					{ \3 \1 \2 \4 } \l__shiur_marked_tl
+				\exp_last_unbraced:Nno \use:n {#1} { \exp_after:wN { \l__shiur_marked_tl } }
+			}
+			{ #1 {#2} }
+	}
+\cs_generate_variant:Nn \regex_extract_once:NnN { NV }
+\cs_new_protected:Npn \__shiur_take_note:
+	{
+		\int_incr:N \l__shiur_marks_int
+		\tl_set:Ne \l__shiur_marks_tl { \int_use:N \l__shiur_marks_int }
+		\regex_replace_once:NnN \c__shiur_note_regex
+			{ \c{shiur@mark} \cB\{ \u{l__shiur_marks_tl} \cE\} } \l__shiur_marked_tl
+		\tl_set:Ne \l_tmpa_tl { \seq_item:Nn \l__shiur_taken_seq { 2 } }
+		\tl_if_blank:VT \l_tmpa_tl { \tl_set:Nn \l_tmpa_tl { english } }
+		\tl_set:Ne \l_tmpb_tl { \seq_item:Nn \l__shiur_taken_seq { 3 } }
+		\legacy_if:nT { shiur@beamer }
+			{
+				\tl_put_left:Ne \l_tmpb_tl
+					{
+						\exp_not:N \shekef
+							{ mark = \int_eval:n { \g__shiur_lang_int + 1 } - \int_use:N \l__shiur_marks_int }
+					}
+				\exp_args:NVV \shiur@keepnote \l_tmpa_tl \l_tmpb_tl
+			}
+		\legacy_if:nT { shiur@maggidshiur }
+			{ \__shiur_wait_note:VV \l_tmpa_tl \l_tmpb_tl }
+	}
+% notes that follow one another in one language are printed as one
+\tl_new:N \g__shiur_waitlang_tl
+\tl_new:N \g__shiur_waiting_tl
+\cs_new_protected:Npn \__shiur_wait_note:nn #1 #2
+	{
+		\str_if_eq:VnF \g__shiur_waitlang_tl {#1} { \shiur@queuenotes }
+		\tl_gset:Nn \g__shiur_waitlang_tl {#1}
+		\tl_if_empty:NF \g__shiur_waiting_tl { \tl_gput_right:Nn \g__shiur_waiting_tl { \par } }
+		\tl_gput_right:Ne \g__shiur_waiting_tl { \tl_trim_spaces:n {#2} }
+	}
+\cs_generate_variant:Nn \__shiur_wait_note:nn { VV }
+\cs_new_protected:Npn \shiur@queuenotes
+	{
+		\tl_if_empty:NF \g__shiur_waiting_tl
+			{
+				\seq_gput_right:Ne \g__shiur_waiting_seq
+					{ { \exp_not:V \g__shiur_waitlang_tl } { \exp_not:V \g__shiur_waiting_tl } }
+				\tl_gclear:N \g__shiur_waiting_tl
+			}
+	}
+\cs_new_protected:Npn \shiur@givenotes
+	{
+		\shiur@queuenotes
+		\seq_if_empty:NF \g__shiur_waiting_seq
+			{
+				\seq_map_inline:Nn \g__shiur_waiting_seq { \shiur@note ##1 }
+				\seq_gclear:N \g__shiur_waiting_seq
+			}
+	}
+\cs_new_protected:Npn \shiur@mark #1
+	{ \__shiur_show:n { \c_colon_str mark = \int_use:N \g__shiur_lang_int - #1 } }
+\ExplSyntaxOff
 
 %                         **********************
 %                         ** NOTES FOR SLIDES **
@@ -1340,14 +1433,17 @@
 % for its preamble, reads that file and puts the pages of NAME.pdf together with
 % the notes, instead of typesetting the body's text.
 %
-% A hearah belongs to the source it is in, or the last source or frame before it, and
-% \shekef (שקף) says to which of its slides, from there to the next \shekef:
-%   \shekef{12}, \shekef{verse=28:12}   the first that shows the verse
-%   \shekef{slide=2}, \shekef{slide=last}
-%   \shekef{step=2}, \shekef{step=j}, \shekef{step=whole}   in a source with teudot's
-%                    steps, that step, until another; with verse= or slide= too
-% Without one, it is the source's first slide. In a list it goes before an \item or
-% after it, or within one, which then runs on over the slides, with an ellipsis.
+% A hearah in a source's text is for the slide it is on. Any other is for the first slide
+% of the source it is in, or of the last source or frame before it, unless \shekef (שקף)
+% says which of its slides, from there to the next \shekef:
+%   \shekef{verse=12}, \shekef{verse=28:12}   the first that shows the verse
+%   \shekef{passage=2}   the one with that passage (teudot's passage= and compare=)
+%   \shekef{step=j}, \shekef{step=whole}   in a source with teudot's steps, that step,
+%                    until another; with the others too: \shekef{step=j, verse=12}
+%   \shekef{slide=last}
+% There are no slide numbers, as slides move when their text changes. In a list \shekef
+% goes before an \item or after it, or within one, which then runs on over the slides,
+% with an ellipsis.
 \NewDocumentCommand{\shekef}{m}{\ignorespaces}
 \ExplSyntaxOn
 \iow_new:N \g__shiur_hearot_iow
@@ -1467,7 +1563,6 @@
 \tl_new:N \l__shiur_noteline_tl
 \tl_new:N \l__shiur_notegroup_tl
 \tl_new:N \l__shiur_at_step_tl
-\tl_new:N \l__shiur_at_slide_tl
 \tl_new:N \l__shiur_at_verse_tl
 \tl_new:N \l__shiur_at_page_tl
 \cs_new_protected:Npn \shiur@slidenote #1 #2 #3 #4 #5
@@ -1477,7 +1572,7 @@
 		\tl_set:Nn \l__shiur_noteline_tl {#3}
 		\tl_set:Nn \l__shiur_notelang_tl {#4}
 		\tl_clear:N \l__shiur_at_step_tl
-		\tl_clear:N \l__shiur_at_slide_tl
+		\bool_set_false:N \l__shiur_at_last_bool
 		\tl_clear:N \l__shiur_at_verse_tl
 		\int_zero:N \l__shiur_envs_int
 		\tl_set:Nn \l__shiur_chunk_tl {#5}
@@ -1525,13 +1620,20 @@
 \keys_define:nn { shiur / shekef }
 	{
 		step .tl_set:N = \l__shiur_at_step_tl,
-		slide .tl_set:N = \l__shiur_at_slide_tl,
 		verse .tl_set:N = \l__shiur_at_verse_tl,
-		unknown .code:n = \tl_set_eq:NN \l__shiur_at_verse_tl \l_keys_key_str,
+		passage .code:n = \tl_set:Ne \l__shiur_at_verse_tl { \c_colon_str passage = \tl_to_str:n {#1} },
+		mark .code:n = \tl_set:Ne \l__shiur_at_verse_tl { \c_colon_str mark = \tl_to_str:n {#1} },
+		slide .choice:,
+		slide / last .code:n = \bool_set_true:N \l__shiur_at_last_bool,
+		slide / unknown .code:n = \msg_error:nnn { shiur } { shekef } { slide=#1 },
+		unknown .code:n = \msg_error:nnV { shiur } { shekef } \l_keys_key_str,
 	}
+\bool_new:N \l__shiur_at_last_bool
+\msg_new:nnn { shiur } { shekef }
+	{ \iow_char:N\\shekef~takes~verse=,~passage=,~step=~or~slide=last,~not~`#1'. }
 \cs_new_protected:Npn \__shiur_at:n #1
 	{
-		\tl_clear:N \l__shiur_at_slide_tl
+		\bool_set_false:N \l__shiur_at_last_bool
 		\tl_clear:N \l__shiur_at_verse_tl
 		\keys_set:nn { shiur / shekef } {#1}
 	}
@@ -1544,13 +1646,10 @@
 			{
 				% without a step=, the first
 				\tl_if_empty:NTF \l__shiur_at_step_tl
+					{ \tl_set:Ne \l__shiur_found_tl { \__shiur_first_page:N \use_ii:nnnn } }
 					{
-						\tl_set:Ne \l__shiur_found_tl
-							{ \__shiur_first_page:N \use_ii:nnnn }
-					}
-					{
-						\tl_set_eq:NN \l__shiur_found_tl \l__shiur_at_step_tl
-						\str_if_eq:VnT \l__shiur_at_step_tl { whole } { \tl_set:Nn \l__shiur_found_tl { 0 } }
+						\str_if_eq:VnTF \l__shiur_at_step_tl { whole }
+							{ \tl_set:Nn \l__shiur_found_tl { 0 } } { \tl_clear:N \l__shiur_found_tl }
 					}
 				\tl_map_inline:cn { g__shiur_pages_ \l__shiur_notegroup_tl _tl }
 					{ \__shiur_if_step_page:nnnn ##1 }
@@ -1559,16 +1658,12 @@
 		\tl_if_empty:NF \l__shiur_at_verse_tl
 			{
 				\seq_map_inline:Nn \l__shiur_found_seq { \__shiur_match_verse:nn ##1 }
-				\tl_if_empty:NT \l__shiur_at_page_tl
-					{ \__shiur_not_shown:e { verse~ \l__shiur_at_verse_tl } }
+				\tl_if_empty:NT \l__shiur_at_page_tl { \__shiur_match_later: }
 			}
-		\tl_if_empty:NF \l__shiur_at_slide_tl
+		\bool_if:NT \l__shiur_at_last_bool
 			{
-				\str_if_eq:VnTF \l__shiur_at_slide_tl { last }
-					{ \tl_set:Ne \l__shiur_found_tl { \seq_item:Nn \l__shiur_found_seq { -1 } } }
-					{ \tl_set:Ne \l__shiur_found_tl { \seq_item:NV \l__shiur_found_seq \l__shiur_at_slide_tl } }
-				\tl_if_empty:NTF \l__shiur_found_tl
-					{ \__shiur_not_shown:e { slide~ \l__shiur_at_slide_tl } }
+				\tl_set:Ne \l__shiur_found_tl { \seq_item:Nn \l__shiur_found_seq { -1 } }
+				\tl_if_empty:NF \l__shiur_found_tl
 					{ \tl_set:Ne \l__shiur_at_page_tl { \exp_after:wN \use_i:nn \l__shiur_found_tl } }
 			}
 		\tl_if_empty:NT \l__shiur_at_page_tl
@@ -1590,7 +1685,25 @@
 					}
 			}
 	}
-\cs_generate_variant:Nn \seq_item:Nn { NV }
+% not on the slides looked at. A note in the text may be in a strand that the first step
+% leaves out.
+\cs_new_protected:Npn \__shiur_match_later:
+	{
+		\tl_if_in:NnTF \l__shiur_at_verse_tl { mark }
+			{
+				\tl_if_exist:cT { g__shiur_pages_ \l__shiur_notegroup_tl _tl }
+					{
+						\tl_map_inline:cn { g__shiur_pages_ \l__shiur_notegroup_tl _tl }
+							{ \__shiur_match_page:nnnn ##1 }
+					}
+			}
+			{
+				\tl_if_in:NnTF \l__shiur_at_verse_tl { passage }
+					{ \__shiur_not_shown:e { \tl_tail:N \l__shiur_at_verse_tl } }
+					{ \__shiur_not_shown:e { verse~ \l__shiur_at_verse_tl } }
+			}
+	}
+\cs_new_protected:Npn \__shiur_match_page:nnnn #1 #2 #3 #4 { \__shiur_match_verse:nn {#1} {#4} }
 % part of what is known of the first page of the note's group
 \cs_new:Npn \__shiur_first_page:N #1
 	{ \exp_last_unbraced:Ne #1 { \tl_item:cn { g__shiur_pages_ \l__shiur_notegroup_tl _tl } { 1 } } }
@@ -1598,8 +1711,8 @@
 \cs_new_protected:Npn \__shiur_if_step_page:nnnn #1 #2 #3 #4
 	{
 		\bool_lazy_or:nnT
-			{ \str_if_eq_p:Vn \l__shiur_found_tl {#2} }
-			{ \str_if_eq_p:Vn \l__shiur_found_tl {#3} }
+			{ ! \str_if_eq_p:nn {#2} { } && \str_if_eq_p:Vn \l__shiur_found_tl {#2} || \bool_lazy_and_p:nn { \str_if_eq_p:nn {#2} { } } { \tl_if_empty_p:N \l__shiur_at_step_tl } }
+			{ \str_if_eq_p:Vn \l__shiur_at_step_tl {#3} && ! \str_if_eq_p:nn {#2} { 0 } }
 			{ \seq_put_right:Nn \l__shiur_found_seq { {#1} {#4} } }
 	}
 % #1 page, #2 verses

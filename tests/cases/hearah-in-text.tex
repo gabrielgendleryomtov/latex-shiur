@@ -1,0 +1,22 @@
+% Notes in a source's text are printed after it, those in one language together, and
+% leave no trace in the text.
+\documentclass{article}
+\usepackage[maggidshiur]{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{mekor}
+\begin{mekorlang}{english}{A source}
+Alpha \begin{hearah}Note one.\end{hearah} beta
+\begin{hearah}[hebrew]
+הערה
+\end{hearah}
+gamma. \begin{hearah}Note \textit{two}.\end{hearah}
+\end{mekorlang}
+\begin{hearah}Closing.\end{hearah}
+\end{mekor}
+\end{document}
+
+%! pages: 1
+%! expect: Alpha beta gamma. Note one.
+%! expect: Note two. Closing.
+%! expect: הערה

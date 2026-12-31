@@ -1,0 +1,14 @@
+% The participants' handout has no notes, in the text or after it.
+\documentclass{article}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{mekor}
+\begin{mekorlang}{english}{A source}
+Alpha \begin{hearah}Note one.\end{hearah} beta.
+\end{mekorlang}
+\end{mekor}
+\end{document}
+
+%! expect: Alpha beta.
+%! absent: Note one

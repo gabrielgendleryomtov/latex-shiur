@@ -152,7 +152,6 @@ A note for the maggid shiur: printed only in the presenter notes.
 \\begin{mekor}[\\tanach{genesis}{1:1-2}]
 \\begin{hearah}
 A note can also go inside a source, before or after its text. Slides leave notes out.
-\\shekef{2} From here on it is for the slide with verse 2, in the versions with notes beside the slides.
 \\end{hearah}
 \\begin{mekorlang}{mikra}
 \\pasuk[1:1] בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ׃ \\mekorbreak*
@@ -162,6 +161,10 @@ A note can also go inside a source, before or after its text. Slides leave notes
 \\pasuk[1:1] In the beginning God created the heaven and the earth. \\mekorbreak*
 \\pasuk Now the earth was unformed and void, and darkness was upon the face of the deep; and the
 spirit of God hovered over the face of the waters.
+\\begin{hearah}
+A note in the text is printed after the source, and goes with this slide in the versions with
+notes beside the slides.
+\\end{hearah}
 \\end{mekorlang}
 \\end{mekor}
 
