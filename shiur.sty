@@ -513,8 +513,9 @@
 % heading's work gives. A subtitle that starts with + is added to the author, after
 % a comma in Hebrew and a full stop in other languages.
 % The author is given in each language the first time the work is cited: on a
-% handout, once in the document; on slides, on the first slide of each mekor that
-% cites it (mekor*, which continues a mekor, doesn't give it again).
+% handout, once in the document; on slides, in each mekor that cites it (mekor*,
+% which continues a mekor, doesn't give it again). A source's slides after the first
+% have only its heading, with no line under it.
 \ExplSyntaxOn
 \seq_new:N \g__shiur_authored_seq
 \tl_new:N \l__shiur_authored_tl
@@ -525,17 +526,12 @@
 	{
 		\mareimekomot@ifattribution
 			{
-				\bool_lazy_and:nnF
-					{ \legacy_if_p:n { shiur@beamer } }
-					{ ! \int_compare_p:nNn { \use:c { beamer@slideinframe } } = 1 }
+				\tl_set:Ne \l__shiur_authored_tl
+					{ { \languagename } { \exp_not:V \mareimekomot@attributedwork } }
+				\seq_if_in:NVF \g__shiur_authored_seq \l__shiur_authored_tl
 					{
-						\tl_set:Ne \l__shiur_authored_tl
-							{ { \languagename } { \exp_not:V \mareimekomot@attributedwork } }
-						\seq_if_in:NVF \g__shiur_authored_seq \l__shiur_authored_tl
-							{
-								\seq_gput_right:NV \g__shiur_authored_seq \l__shiur_authored_tl
-								#1
-							}
+						\seq_gput_right:NV \g__shiur_authored_seq \l__shiur_authored_tl
+						#1
 					}
 			}
 			{ }
@@ -543,6 +539,13 @@
 \cs_generate_variant:Nn \seq_if_in:NnF { NV }
 % #1 subtitle, or empty
 \cs_new_protected:Npn \shiur@subtitle #1
+	{
+		\bool_lazy_and:nnF
+			{ \legacy_if_p:n { shiur@beamer } }
+			{ ! \int_compare_p:nNn { \use:c { beamer@slideinframe } } = 1 }
+			{ \__shiur_subtitle:n {#1} }
+	}
+\cs_new_protected:Npn \__shiur_subtitle:n #1
 	{
 		\tl_clear:N \l__shiur_subtitle_tl
 		\bool_lazy_or:nnTF

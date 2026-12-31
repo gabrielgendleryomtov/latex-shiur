@@ -1,0 +1,28 @@
+% On slides a subtitle, typed or automatic, is only on a source's first slide; the
+% others have just the title. A mekor* can have a subtitle of its own.
+\documentclass{beamer}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\begin{document}
+\begin{mekor}[Heading]
+\begin{mekorlang}[תומלל]{hebrew}
+א \mekorbreak* ב
+\end{mekorlang}
+\begin{mekorlang}[\attribution{Someone}{Vilna}{1900}. Transcribed]{english}
+One. \mekorbreak* Two.
+\end{mekorlang}
+\end{mekor}
+\begin{mekor*}[Heading]
+\begin{mekorlang}[Label]{english}
+Three. \mekorbreak* Four.
+\end{mekorlang}
+\end{mekor*}
+\end{document}
+
+%! pages: 4
+%! page 1: תומלל
+%! page 1: Someone, Vilna, 1900. TranscribedOne.
+%! not page 2: תומלל
+%! page 2: HeadingTwo.
+%! page 3: HeadingLabelThree.
+%! page 4: HeadingFour.
