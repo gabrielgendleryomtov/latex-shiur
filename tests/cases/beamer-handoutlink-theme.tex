@@ -1,0 +1,22 @@
+% The QR code with a subtitle, institute, date and caption, and on a dark background.
+\documentclass{beamer}
+\usepackage{shiur}
+\setbeamercolor{background canvas}{bg=black}\setbeamercolor{normal text}{fg=white}
+\setshiurfont{hebrew}{FreeSerif}
+\title{Wheat}\subtitle{From the clouds}\institute{Limmud}
+\author{A. Teacher}
+\date{Winter 5787}
+\handoutlink[Sources here]{https://example.com/a_b/X.pdf?key=1%20\&dl=0&c=#d}
+\begin{document}
+\maketitle
+\begin{frame}Middle.\end{frame}
+\titleagain
+\end{document}
+
+%! pages: 3
+%! page 1: From the clouds
+%! page 1: A. TeacherLimmudWinter 5787
+%! page 1: Sources here
+%! not page 2: Sources
+%! page 3: Sources here
+%! not log: too high

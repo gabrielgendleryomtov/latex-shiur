@@ -297,6 +297,100 @@
 	}
 \ExplSyntaxOff
 
+%                         *****************
+%                         ** TITLE SLIDE **
+%                         *****************
+
+% \handoutlink[caption]{URL}, in the preamble, puts a QR code for the handout on
+% the title slide, as large as fits under the title, for scanning from the back of the room.
+% It is \titlegraphic's place, and replaces the theme's title page with a tighter
+% one in the theme's colours and fonts. The URL is typed as it is, with its & and %;
+% \& is taken as & too. \titleagain repeats the title slide, as at the end for
+% questions. On paper neither does anything.
+\ExplSyntaxOn
+\str_new:N \g__shiur_url_str
+\tl_new:N \g__shiur_scan_tl
+\box_new:N \l__shiur_title_box
+\box_new:N \l__shiur_scan_box
+\dim_new:N \l__shiur_qr_dim
+\NewDocumentCommand \handoutlink { O{Scan~for~the~handout} v }
+	{
+		\legacy_if:nT { shiur@beamer }
+			{
+				\RequirePackage { qrcode }
+				\str_gset:Nn \g__shiur_url_str {#2}
+				\str_gset:Ne \g__shiur_url_str
+					{ \str_map_function:NN \g__shiur_url_str \__shiur_url_char:n }
+				\tl_gset:Nn \g__shiur_scan_tl {#1}
+			}
+	}
+\@onlypreamble \handoutlink
+% a URL has no backslash: \& can only be a typed &
+\cs_new:Npn \__shiur_url_char:n #1
+	{ \str_if_eq:eeF {#1} { \c_backslash_str } {#1} }
+\AtBeginDocument
+	{
+		\str_if_empty:NF \g__shiur_url_str
+			{ \setbeamertemplate { title~page } { \shiur@titlepage } }
+	}
+% One line of the title page. #1 its beamer font and colour, #2 the text
+\cs_new_protected:Npn \__shiur_title_line:nn #1 #2
+	{
+		\hbox_set:Nn \l_tmpa_box {#2}
+		\dim_compare:nNnT { \box_wd:N \l_tmpa_box } > { 0pt }
+			{
+				\par \skip_vertical:n { 0.4em }
+				{ \centering \usebeamerfont {#1} \usebeamercolor [fg] {#1} #2 \par }
+			}
+	}
+\cs_new_protected:Npn \shiur@titlepage
+	{
+		\vbox_set:Nn \l__shiur_title_box
+			{
+				\hsize \textwidth \linewidth \textwidth
+				\begin{beamercolorbox}[sep=6pt,center,rounded=true,shadow=true]{title}
+					\usebeamerfont { title } \inserttitle \par
+					\tl_if_empty:NF \insertsubtitle
+						{ { \usebeamerfont { subtitle } \usebeamercolor [fg] { subtitle } \insertsubtitle \par } }
+				\end{beamercolorbox}
+				\__shiur_title_line:nn { author } { \insertauthor }
+				\__shiur_title_line:nn { institute } { \insertinstitute }
+				\__shiur_title_line:nn { date } { \insertdate }
+			}
+		\vbox_set:Nn \l__shiur_scan_box
+			{
+				\hsize \textwidth \linewidth \textwidth
+				{ \centering \usebeamercolor [fg] { normal~text } \scriptsize \g__shiur_scan_tl \par }
+			}
+		% what is left, less the code's white margin and the spaces around it
+		\dim_set:Nn \l__shiur_qr_dim
+			{
+				\textheight
+				- \box_ht_plus_dp:N \l__shiur_title_box - \box_ht_plus_dp:N \l__shiur_scan_box
+				- 4mm - 1.5em
+			}
+		\dim_set:Nn \l__shiur_qr_dim { \dim_min:nn { \l__shiur_qr_dim } { \textwidth - 4mm } }
+		\nointerlineskip
+		\box_use_drop:N \l__shiur_title_box
+		\skip_vertical:n { 0.5em plus 1fil }
+		\nointerlineskip
+		\hbox_to_wd:nn { \textwidth }
+			{
+				\hfil
+				% white around it, so that it scans on a dark theme
+				\dim_set:Nn \fboxsep { 2mm }
+				\colorbox { white } { \color { black } \qrcode [ height = \l__shiur_qr_dim ] { \g__shiur_url_str } }
+				\hfil
+			}
+		\nointerlineskip
+		\skip_vertical:n { 0.2em }
+		\box_use_drop:N \l__shiur_scan_box
+		\skip_vertical:n { 0pt plus 1fil }
+	}
+\NewDocumentCommand \titleagain { }
+	{ \legacy_if:nT { shiur@beamer } { \maketitle } }
+\ExplSyntaxOff
+
 %                         *************
 %                         ** SOURCES **
 %                         *************

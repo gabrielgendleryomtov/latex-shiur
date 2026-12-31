@@ -1,0 +1,22 @@
+% \handoutlink puts a QR code on the title slide, sized to fit a long title; the
+% URL is typed as it is. \titleagain repeats the slide.
+\documentclass{beamer}
+\usepackage{shiur}
+\usetheme{CambridgeUS}
+\setshiurfont{hebrew}{FreeSerif}
+\title[Short]{How to receive the priestly blessing without getting kugel on your shtreimel}
+\author{A. Teacher}
+\date{}
+\handoutlink{https://example.com/a_b/X.pdf?key=1%20\&dl=0&c=#d}
+\begin{document}
+\maketitle
+\begin{frame}Middle.\end{frame}
+\titleagain
+\end{document}
+
+%! pages: 3
+%! page 1: A. Teacher
+%! page 1: Scan for the handout
+%! not page 2: Scan
+%! page 3: Scan for the handout
+%! not log: too high

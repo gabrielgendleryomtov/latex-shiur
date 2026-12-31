@@ -1,0 +1,17 @@
+% On paper \handoutlink and \titleagain do nothing.
+\documentclass{article}
+\usepackage{shiur}
+\setshiurfont{hebrew}{FreeSerif}
+\title{Wheat}\author{A. Teacher}\date{}
+\handoutlink{https://example.com/X.pdf?a=1&b=2%20c}
+\begin{document}
+\maketitle
+Text.
+\titleagain
+\end{document}
+
+%! pages: 1
+%! expect: A. Teacher
+%! expect: Text.
+%! absent: Scan
+%! not log: qrcode.sty
