@@ -88,6 +88,7 @@ handouts (`slides` or `handouts` limits it to one).
 | `\mekorbreak`, `\mekorbreak*` | Split a source over several slides, with or without an ellipsis at the cut. Handouts ignore it. Each language needs the same number: LaTeX warns if they differ. With the option `autobreak`, slides that are too full are split by themselves. |
 | `\iftranslations{bilingual}{Hebrew-only}` | Text for just one of the two versions. |
 | `\attribution{who}{where}{when}`, `\attribution{key}`, `\declareauthor` | "who, where, when", leaving out empty parts; or an author declared once with `\declareauthor[born=1895, died=1986, place=New York]{feinstein}{...}{R. Moshe Feinstein}`, in each language. A work declared with its author (`\declaresefer[author=feinstein, ...]`), or a built-in one not called by its author's name (the Mishnah Berurah, but not the Ritva), gives the author under a source's heading by itself, and a subtitle starting with `+` is added to it (once per work on a handout, and on the first slide of each source, as with any subtitle; `\noattribution` in a `mekor` leaves it out there, and the option `attribution=off` everywhere). A lone year gives both years it overlaps in the other calendar (5670 is 1909–10 in English); a full date, `{1}{kislev}{5611}` or `1850-11-05`, settles it, and `c. 1290` is about that year in both. |
+| `\mareimekomotsetup{transliteration=ch}`, `\transliterate{berachot}{Brachos}` | How ח and כ are written in the English names printed: `academic` (Menaḥot, Berakhot; the default), `ch` (Menachot, Berachot) or `h` (Menahot, Berakhot), or each letter with `chet=` and `chaf=`; and the spelling of a single name. |
 | `\hdot`, `\Hdot`, `\sectionsymbol`, `\LORD`, `\YHWH`, `boxedtext` | ḥ, Ḥ, §, the name of God in small capitals as English Bibles print it, or as Y with small capitals HWH (in any font), and text in a box. |
 
 ### Fonts
@@ -199,8 +200,6 @@ done
 
 Ideas for later versions, not yet planned in detail:
 
-- **A setting for how ח and כ are transliterated** in the English printed (now ḥ and kh: Menaḥot,
-  Berakhot), for those who write ch, h or kh.
 - **A written-up prose version** of a shiur, made from the same body as its sheet and slides.
 - **A package for liturgy booklets** (a brit, selichot): stage directions for the leader and
   congregation, standing and the ark, the divine name (יְיָ, ה׳, LORD), and Hebrew

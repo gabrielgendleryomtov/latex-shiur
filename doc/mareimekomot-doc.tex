@@ -105,9 +105,9 @@ source sheet can give each source one heading that serves both languages. The pa
 written for the \texttt{shiur} package, which typesets source sheets and loads it, but it needs
 nothing from \texttt{shiur} and works in any document.
 
-The printed English follows one transliteration: \textit{ḥ} for \texthebrew{ח} and
+By default, the printed English follows one transliteration: \textit{ḥ} for \texthebrew{ח} and
 \textit{kh} for \texthebrew{כ} (Menaḥot, Berakhot), and \textit{e} for a vocal shva (Seforno,
-Keli Yakar). The keys you type are matched loosely, so any usual spelling works
+Keli Yakar); section~\ref{sec:transliteration} changes it. The keys you type are matched loosely, so any usual spelling works
 (section~\ref{sec:keys}).
 
 \subsection{Loading}
@@ -128,7 +128,7 @@ in English.
 
 \subsection{Options}
 
-Three settings change the style. They can be given as package options or, at any point in a
+These settings change the style. They can be given as package options or, at any point in a
 document, with \cs{mareimekomotsetup}:
 \begin{Verbatim}
 \usepackage[sham=full, daf=short]{mareimekomot}
@@ -145,7 +145,37 @@ full stop for the first.
 \item[\texttt{attribution=auto} or \texttt{off}] Whether a package that typesets sources, such
 as \texttt{shiur}, gives the author of a work cited in a source's heading under the heading
 (section~\ref{sec:authors}). The default is \texttt{auto}.
+\item[\texttt{transliteration=academic}, \texttt{ch} or \texttt{h}] How \texthebrew{ח} and
+\texthebrew{כ} are written in the English names printed (section~\ref{sec:transliteration}).
 \end{description}
+
+\subsection{Transliteration}\label{sec:transliteration}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\texttt{transliteration=} & \texthebrew{מנחות} & \texthebrew{ברכות} \\
+\midrule
+\texttt{academic} (default) & \bavli{menachot}{2a} & \bavli{berachot}{2a} \\
+\texttt{ch} & \mareimekomotsetup{transliteration=ch}\bavli{menachot}{2a} & \mareimekomotsetup{transliteration=ch}\bavli{berachot}{2a} \\
+\texttt{h} & \mareimekomotsetup{transliteration=h}\bavli{menachot}{2a} & \mareimekomotsetup{transliteration=h}\bavli{berachot}{2a} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\texttt{chet=} and \texttt{chaf=} set either letter to anything:
+\verb|\mareimekomotsetup{chet=ch, chaf=kh}| gives Menachot but Berakhot. Books of Tanakh and other
+names in ordinary English spelling (Zechariah) stay as they are.
+
+To change a single name, give any of its keys (section~\ref{sec:keys}) and the English to print:
+\begin{Verbatim}
+\transliterate{berachot}{Brachos}
+\transliterate{shabbat}{Shabbos}
+\transliterate{biurhalacha}{Be'ur Halochoh}
+\end{Verbatim}
+This works for tractates, parashot, commentaries, works, authors (the whole name), months and the rest;
+for a work with a command of its own, the key is the command's name. It applies from there to the end
+of the document, so it belongs in the preamble. The Hebrew doesn't change, and neither does anything
+you type yourself.
 
 \section{Keys and spelling}\label{sec:keys}
 
