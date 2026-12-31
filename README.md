@@ -83,7 +83,7 @@ handouts (`slides` or `handouts` limits it to one).
 | `\etc` | Cuts a quotation short within a source: "..." in English, and in Hebrew וגו׳ in a `mikra` `mekorlang` and וכו׳ in any other (`\etc[verse]` or `\etc[text]` to choose). No space follows it. |
 | `\setshiurfont{role}[options]{font}` | Choose the font for `hebrew`, `mikra` or `rashi`, with `fontspec` options. Unset roles get an installed font from a built-in list. |
 | `hearah` | A note for the maggid shiur (הערה), printed only with `maggidshiur`, and never on slides (but see [Notes for slides](#notes-for-slides)). Optional argument: its language. |
-| `\shekef{...}` | In a `hearah`: which slide (שקף) the note goes with from here on, by verse (`\shekef{12}`), by number (`slide=2`, `slide=last`) or by a step of `teudot`'s (`step=j`). |
+| `\shekef{...}` | In a `hearah` outside the text: which slide (שקף) the note goes with from here on, by what it shows: `verse=12`, `passage=2` or `step=j` (with `teudot`), or `slide=last`. |
 | `\mekorbreak`, `\mekorbreak*` | Split a source over several slides, with or without an ellipsis at the cut. Handouts ignore it. Each language needs the same number: LaTeX warns if they differ. |
 | `\iftranslations{bilingual}{Hebrew-only}` | Text for just one of the two versions. |
 | `\attribution{who}{where}{when}`, `\attribution{key}`, `\declareauthor` | "who, where, when", leaving out empty parts; or an author declared once with `\declareauthor[born=1895, died=1986, place=New York]{feinstein}{...}{R. Moshe Feinstein}`, in each language. A work declared with its author (`\declaresefer[author=feinstein, ...]`), or a built-in one not called by its author's name (the Mishnah Berurah, but not the Ritva), gives the author under a source's heading by itself, and a subtitle starting with `+` is added to it (once per work on a handout, and on the first slide of each source, as with any subtitle; `\noattribution` in a `mekor` leaves it out there, and the option `attribution=off` everywhere). A lone year gives both years it overlaps in the other calendar (5670 is 1909–10 in English); a full date, `{1}{kislev}{5611}` or `1850-11-05`, settles it. |
@@ -147,8 +147,9 @@ for one page run on to another with the same slide.
 ```
 
 Compile the slides first (`buildshiur` does), and present with `pdfpc --notes=right wheat_pdfpc.pdf`.
-A `hearah` goes with the first slide of its source, or of the source or frame before it, unless
-`\shekef` says otherwise. Slides print the names of God in full, so for paper the slides are needed
+A `hearah` inside a source's text goes with the slide that part of the text is on, however the
+slides are divided; handouts print it after the source. Any other goes with the first slide of its
+source, or of the source or frame before it, unless `\shekef` says otherwise. Slides print the names of God in full, so for paper the slides are needed
 again with `shemot=substitute`; `buildshiur` makes them by itself.
 
 ### Starting a new shiur

@@ -310,7 +310,8 @@ Why does R. Zeira ask about wheat rather than any other food?
 The optional argument is the language of the note, English by default; \texttt{hebrew},
 \texttt{mikra} and \texttt{rashi} all give a Hebrew note. A \env{hearah} can go anywhere:
 between sources, or inside a \env{mekor}, before its text to introduce it or after its text
-to follow it.
+to follow it. It can also go in the text itself, inside a \env{mekorlang}, at the words it is
+about. The text is printed as if it weren't there, and the note comes after the source.
 
 Slides leave the notes out, even with \texttt{maggidshiur} (the package warns that it ignores
 the option there): they are shown to everyone, and notes beside the sources would crowd them
@@ -345,15 +346,29 @@ the slides and notes.
 Notes too long for their page run on to another with the same slide, so the audience sees no change.
 They are cut between paragraphs or items if possible.
 
-A \env{hearah} goes with the first slide of the source it is in or, if it is between sources, of the
-last source or frame before it. \cs{shekef} (\texthebrew{שקף}, a slide) moves the notes on to another
-slide of the same source, up to the next \cs{shekef}:
+A note in a source's text goes with the slide that its place in the text is on, however the
+slides are divided:
+
+\begin{Verbatim}
+\begin{mekorlang}{english}
+And he lay down in that place. \mekorbreak*
+And he dreamed, and behold, a ladder.
+\begin{hearah}
+Why does Yaakov see a ladder?
+\end{hearah}
+\end{mekorlang}
+\end{Verbatim}
+
+Any other \env{hearah} goes with the first slide of the source it is in or, if it is between
+sources, of the last source or frame before it. \cs{shekef} (\texthebrew{שקף}, a slide) moves its notes
+on to another slide of the same source, up to the next \cs{shekef}. This suits a list of points
+about the whole source, or a source shown several times:
 
 \begin{Verbatim}
 \begin{hearah}
 \begin{enumerate}
 \item Why does Yaakov see a ladder?
-\item He falls asleep, \shekef{16} and then he wakes up.
+\item He falls asleep, \shekef{verse=16} and then he wakes up.
 \item \shekef{slide=last} What has changed by the end?
 \end{enumerate}
 \end{hearah}
@@ -364,19 +379,23 @@ slide of the same source, up to the next \cs{shekef}:
 \toprule
 \cs{shekef} & The slide \\
 \midrule
-\verb|\shekef{12}| & The first that shows verse 12, as numbered by \cs{pasuk}; also
-	\verb|{28:12}| or \verb|{verse=28:12}|. \\
-\verb|\shekef{slide=2}| & The second; \verb|{slide=last}| is the last. \\
-\verb|\shekef{step=j}| & In a source shown in steps (see \texttt{teudot}'s manual), the first of
-	that step, by its strands or its number; \verb|{step=whole}| is the whole text after them. The
+\verb|{verse=12}| & The first that shows verse 12, as numbered by \cs{pasuk}; also
+	\verb|{verse=28:12}|. \\
+\verb|{passage=2}| & The one with that passage, in a source shown in passages (see \texttt{teudot}'s
+	manual). \\
+\verb|{step=j}| & In a source shown in steps (see the same manual), the first of
+	that step, by its strands; \verb|{step=whole}| is the whole text after them. The
 	step stays until another is given, and can be combined: \verb|{step=j, verse=12}|. \\
+\verb|{slide=last}| & The last. \\
 \bottomrule
 \end{tabular}
 \end{center}
 
+Slides can't be given by number, since the numbers change when the text is divided differently.
+
 A list can be cut anywhere and its numbers go on. A sentence cut in the middle, like the second item
 above, gets an ellipsis on each side of the cut. The handouts ignore \cs{shekef}, and
-\texttt{buildshiur} reports one that names a verse, slide or step that isn't there.
+\texttt{buildshiur} reports one that names a verse, passage or step that isn't there.
 
 \section{Options}
 
