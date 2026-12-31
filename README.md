@@ -113,6 +113,7 @@ FreeSerif. Documents that define `\hebrewfont` themselves keep it.
 | `maggidshiur` | Print the notes. |
 | `slidenotes=screen`, `slidenotes=paper`, with `deck=NAME` | Make a document of the slides of `NAME.pdf` with their notes: see [Notes for slides](#notes-for-slides). |
 | `translations=false` | Leave out English translations of Hebrew sources. Sources written in English stay. |
+| `sidebyside`, `sidebyside=slides`, `sidebyside=handouts` | Put each Hebrew text and its translation side by side in two columns. For one source, `\sidebyside` or `\nosidebyside` inside its `mekor`. |
 | `accessible`, `accessible=20pt` | Large-print handout: 18pt (or the given size), unjustified. Slides are unchanged. |
 
 ### One body, several versions
@@ -196,7 +197,6 @@ done
 
 Ideas for later versions, not yet planned in detail:
 
-- **Hebrew and English side by side**, in two columns, as an alternative to one after the other.
 - **Long sources that flow onto the next slide by themselves**, sharing each slide's space between
   Hebrew and English the way an article paginates, instead of manual `\mekorbreak`s.
 - **A setting for how ח and כ are transliterated** in the English printed (now ḥ and kh: Menaḥot,

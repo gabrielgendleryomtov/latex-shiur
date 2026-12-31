@@ -143,6 +143,22 @@ document, in the preamble; so does the option \texttt{attribution=off}. To add t
 prints the author, a full stop (in Hebrew, a comma) and the addition, or the addition alone if
 the work has no author. For a subtitle that really starts with a plus sign, type \verb|{+}|. See ``\nameref{sec:references}''.
 
+\subsection{Hebrew and English side by side}
+
+With the option \texttt{sidebyside}, a Hebrew \env{mekorlang} and the English one after it are set
+in two columns, the Hebrew on the right and a little narrower, as it is shorter. This saves space on handouts
+and slides. \texttt{sidebyside=slides} and \texttt{sidebyside=handouts} do it in only one of the two.
+\cs{sidebyside} and \cs{nosidebyside} inside a \env{mekor} change one source, and in the preamble all of them.
+\begin{itemize}
+\item A text with no translation, or whose translation is left out, has the full width. If two
+	Hebrew texts come before the English one, the second is beside it.
+\item A \env{hearah} between the two is printed after them.
+\item On a handout, a source too long for the page runs on to the next in both columns. The Hebrew may get ahead of the
+	English there, as the columns aren't matched line by line. Its footnotes are on the last of its pages.
+\item Large-print handouts (\texttt{accessible}) and slides with \texttt{teudot}'s \texttt{compare=} keep one language
+	above the other.
+\end{itemize}
+
 \subsection{Verse numbers}
 
 In a passage from Tanakh, \cs{pasuk} starts each verse with its number, and \cs{perek} starts
@@ -411,6 +427,9 @@ Option & Effect \\
 \texttt{translations=false} & Leave out each English \env{mekorlang} that follows a
 	Hebrew one in the same source. Sources written in English, with no Hebrew before
 	them, stay. \\
+\texttt{sidebyside} & Put each Hebrew text and its translation in two columns, everywhere or
+	only with \texttt{sidebyside=slides} or \texttt{sidebyside=handouts} (see
+	\textit{Hebrew and English side by side}). \\
 \texttt{attribution=off} & Leave out the authors given under headings by themselves. \\
 \texttt{accessible} & Set the handout in large print: 18\,pt type, with every other size
 	scaled to match, and unjustified text (ragged right for English, ragged left for
