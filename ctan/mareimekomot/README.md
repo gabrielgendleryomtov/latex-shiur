@@ -1,6 +1,6 @@
 # mareimekomot
 
-Version 1.3, 2026-12-31
+Version 1.3, 2027-01-01
 
 References (מראי מקומות) to Tanakh, Talmud, halakhah, Midrash and later works, for LaTeX documents
 in Hebrew, English or both. A reference is written once and comes out in the language of the text
@@ -36,7 +36,7 @@ The manual is `mareimekomot-doc.pdf`.
 
 Gabriel Gendler Yom-Tov, shiurtex@thm.mozmail.com
 
-Copyright 2023–2026 Gabriel Gendler Yom-Tov. This work may be distributed and/or modified under
+Copyright 2023–2027 Gabriel Gendler Yom-Tov. This work may be distributed and/or modified under
 the conditions of the LaTeX Project Public License, version 1.3c or later
 (https://www.latex-project.org/lppl.txt). It has the maintenance status "maintained"; the Current
 Maintainer is Gabriel Gendler Yom-Tov.
