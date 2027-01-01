@@ -1,0 +1,12 @@
+% A handout doesn't load shiur-slides, and a \shekef in it does nothing.
+\documentclass{article}
+\usepackage[maggidshiur]{shiur}
+\begin{document}
+\begin{hearah}
+\shekef{verse=12}Note.
+\end{hearah}
+\end{document}
+
+%! expect: Note.
+%! absent: 12
+%! not log: shiur-slides

@@ -1,0 +1,11 @@
+% Asking for shiur-slides itself loads shiur too, in a deck or a handout.
+\documentclass{beamer}
+\usepackage{shiur-slides}
+\begin{document}
+\begin{mekor}\begin{mekorlang}{english}{Title}
+Text \mekorbreak more.
+\end{mekorlang}\end{mekor}
+\end{document}
+
+%! expect: Title
+%! pages: 2
