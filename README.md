@@ -32,6 +32,8 @@ Clone the repository somewhere TeX searches, for example:
 git clone https://github.com/gabrielgendleryomtov/latex-shiur.git "$(kpsewhich -var-value TEXMFHOME)/tex/latex/shiur"
 ```
 
+You only ever load `shiur`: what slides need is in a second package, `shiur-slides`, which comes in by itself.
+
 ## Quick start
 
 ```latex
