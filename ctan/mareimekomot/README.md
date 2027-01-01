@@ -1,6 +1,6 @@
 # mareimekomot
 
-Version 1.3, 2027-01-01
+Version 1.3.1, 2027-01-01
 
 References (מראי מקומות) to Tanakh, Talmud, halakhah, Midrash and later works, for LaTeX documents
 in Hebrew, English or both. A reference is written once and comes out in the language of the text
@@ -29,6 +29,8 @@ usual spelling, the transliteration printed can be changed, and you can declare 
 
 It needs XeLaTeX or LuaLaTeX, and LaTeX from June 2022 or later. For Hebrew it needs `polyglossia`
 and any font with Hebrew letters; without them, references come out in English.
+FreeSerif comes with TeX Live, but a font made for Hebrew, such as Taamey Frank CLM, looks much better;
+the manual suggests some.
 
 The manual is `mareimekomot-doc.pdf`.
 
